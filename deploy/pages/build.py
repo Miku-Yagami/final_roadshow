@@ -40,12 +40,13 @@ def build(output):
         for directory in ("cost_downside_module", "forecasting_module", "trading_demo", "final",
                           "value_factor_module", "information_screening_module"):
             for path in sorted((ROOT / directory).rglob("*")):
-                if path.is_file() and path.suffix in {".py", ".csv", ".jsonl", ".js", ".html"}:
+                if path.is_file() and path.suffix in {".py", ".csv", ".jsonl", ".js", ".css", ".html"}:
                     archive.write(path, path.relative_to(ROOT))
     html = (ROOT / "trading_demo/live_demo.html").read_text(encoding="utf-8")
     html = html.replace('src="/live_demo.js"', 'src="bridge.js"></script><script src="live_demo.js"')
     (output / "index.html").write_text(html, encoding="utf-8")
-    for path in (ASSETS / "bridge.js", ASSETS / "worker.js", ROOT / "trading_demo/live_demo.js"):
+    for path in (ASSETS / "bridge.js", ASSETS / "worker.js", ROOT / "trading_demo/live_demo.js",
+                 ROOT / "trading_demo/screening.js", ROOT / "trading_demo/screening.css"):
         shutil.copy(path, output)
     (output / ".nojekyll").touch()
 

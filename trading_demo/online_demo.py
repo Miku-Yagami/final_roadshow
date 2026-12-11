@@ -285,6 +285,37 @@ def create_dispatch():
     screening_path = PROJECT / "information_screening_module" / "outputs" / "screening_handoff.jsonl"
     with screening_path.open(encoding="utf-8") as handle:
         screening = {row["origin_date"]: row for row in map(json.loads, handle)}
+    ranking = defaultdict(list)
+    with (screening_path.parent / "ranking_audit.csv").open(encoding="utf8") as f:
+        for row in csv.DictReader(f):
+            ranking[row["origin_date"]].append({
+                "code": row["commodity_id"], "name": row["name"], "sector": row["sector"],
+                "rank": int(float(row["rank"])) if row["rank"] else None,
+                "score": float(row["score"]) if row["score"] else None,
+                "eligible": row["eligible"] == "True", "selected": row["selected"] == "True",
+                "reason": row["reason"],
+            })
+    with (screening_path.parent / "extension_evidence.jsonl").open(encoding="utf8") as f:
+        source_index = {r["evidence_id"]: r for r in map(json.loads, f)}
+
+    quote_series = defaultdict(list)
+    with (screening_path.parent / "quote_history.csv").open(encoding="utf8") as f:
+        for row in csv.DictReader(f):
+            quote_series[row["commodity_id"]].append(row)
+    for series in quote_series.values():
+        series.sort(key=lambda row: row["trade_date"])
+
+    def selected_with_history(row):
+        selected = []
+        for candidate in row["candidates"]:
+            if not candidate.get("selected"):
+                continue
+            window = [q for q in quote_series[candidate["commodity_id"]]
+                      if q["available_at"] <= row["forecast_cutoff"] and q["trade_date"] <= candidate["trade_date"]][-20:]
+            history = [{"date": q["trade_date"], "ret": float(q["ret_1d"]) if q["ret_1d"] else None} for q in window]
+            selected.append({**candidate, "history": history})
+        return selected
+
     replay_before = {}
     replay_after = {}
     if LUTAO_DATA:
@@ -298,11 +329,18 @@ def create_dispatch():
     legacy_html = page_html()
     legacy_script = (HERE / "online_ui.js").read_bytes()
 
+    screening_assets = {
+        "/screening.js": ((HERE / "screening.js").read_bytes(), "text/javascript; charset=utf-8", 200),
+        "/screening.css": ((HERE / "screening.css").read_bytes(), "text/css; charset=utf-8", 200),
+    }
+
     def json_response(payload, status=200):
         return json.dumps(payload, ensure_ascii=False), "application/json; charset=utf-8", status
 
     def dispatch(path):
         parsed = urlparse(path)
+        if parsed.path in screening_assets:
+            return screening_assets[parsed.path]
         if parsed.path in ("/", "/index.html"):
             return html, "text/html; charset=utf-8", 200
         if parsed.path == "/live_demo.js":
@@ -331,8 +369,8 @@ def create_dispatch():
                 return json_response({
                     "origin_date": origin, "target_date": row["target_date"],
                     "cutoff_time": row["forecast_cutoff"], "status": row["status"],
-                    "eligible_count": row["eligible_count"],
-                    "candidates": row["candidates"], "sources": row["sources"],
+                    "eligible_count": row["eligible_count"], "ranking": ranking[origin],
+                    "candidates": selected_with_history(row), "sources": row["sources"],
                     "risk": row["risk"], "team_da_replay": row["team_da_replay"],
                     "screening_scope": "independent_next_day_replay",
                 })
@@ -342,9 +380,10 @@ def create_dispatch():
                     "origin_date": origin, "target_date": row.get("target_date", ""),
                     "cutoff_time": row.get("forecast_cutoff", ""),
                     "status": row.get("status", ""),
-                    "eligible_count": row.get("eligible_count", 0),
-                    "candidates": [c for c in row.get("candidates", []) if c.get("selected")],
-                    "sources": row.get("sources", []),
+                    "eligible_count": sum(item["eligible"] for item in ranking[origin]),
+                    "ranking": ranking[origin],
+                    "candidates": selected_with_history(row),
+                    "sources": [source_index[key] for key in row["selected_source_ids"] if key in source_index],
                     "screening_scope": "screening_only",
                 })
             return json_response({"origin_date": origin, "status": "unavailable",

@@ -46,3 +46,16 @@ Build and serve the browser preview locally:
 python3 deploy/pages/build.py /tmp/roadshow-site
 python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/roadshow-site
 ```
+
+### Market intelligence replay
+
+Open the evidence view with `?lang=zh&page=evidence&origin=2026-09-15`.
+Replay the ranking, inspect each selected commodity and its available sources,
+then reveal the after-delivery comparison. On 14 April the risk panel explains
+the alerts. On 6 March the retrospective shows the change in the day-ahead
+share. The 283-day procurement replay uses fixed historical assumptions.
+The request-driven seven-day desk continues to use its own spread model.
+
+The additional CSV and JSONL files are frozen views of Lutao's v1.1 output.
+Regenerate them with `python3 scripts/export_screening.py /path/to/information_screening_module/outputs`.
+Run `python -m unittest discover -s tests` after changing a data snapshot.
