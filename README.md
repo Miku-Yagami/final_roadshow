@@ -31,3 +31,18 @@ used in the published seven-day result. Hanwen Sun built this interface.
 
 The default deviation charge of 50 CNY/MWh is a research assumption. The
 buyer must verify its own terms and execute trades in its own system.
+
+## Roadshow preview
+
+The fork publishes `codex/roadshow-demo` to GitHub Pages on every push. In this
+preview the browser downloads a pinned Pyodide runtime and the archived inputs
+from the site itself. A background worker executes the same Python request
+handler and cost engine as the local server when a user changes parameters.
+The first visit downloads the scientific libraries. For the native HTTP API,
+legacy interface and MCP integration, use the Python server locally.
+
+Build and serve the browser preview locally:
+```sh
+python3 deploy/pages/build.py /tmp/roadshow-site
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/roadshow-site
+```

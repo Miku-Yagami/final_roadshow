@@ -7,7 +7,13 @@ const words = {
 const t = key => words[state.lang][key] || key;
 const num = (x,d=1) => Number(x).toLocaleString(state.lang==='zh'?'zh-CN':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const escapeHtml = x => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function getJSON(path){const res=await fetch(path,{cache:'no-store'});const data=await res.json();if(!res.ok)throw Error(data.error||res.statusText);return data}
+async function getJSON(path) {
+  if (window.roadshowRequest) return window.roadshowRequest(path);
+  const response = await fetch(path, {cache: 'no-store'});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || response.statusText);
+  return data;
+}
 function setLanguage(lang){state.lang=lang;document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});$('language').textContent=lang==='en'?'中文':'English';$('risk').options[0].text=t('balanced');$('risk').options[1].text=t('conservative');$('risk').options[2].text=t('aggressive');renderDecision();renderContext();renderTeamInputs()}
 function showPage(page){document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===page));document.querySelectorAll('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===page));}
 function linePath(vals,min,max,w,h,x0=45,y0=18){return vals.map((v,i)=>`${i?'L':'M'}${x0+(w-80)*i/Math.max(1,vals.length-1)},${y0+(h-54)*(max-v)/(max-min)}`).join(' ')}
