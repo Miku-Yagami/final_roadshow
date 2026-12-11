@@ -278,6 +278,8 @@ def page_html():
 
 def create_dispatch():
     origins, forecasts, published_origin = load_forecasts()
+    with (PROJECT / "forecasting_module" / "results" / "study_corrected.json").open(encoding="utf-8") as handle:
+        forecast_study = json.load(handle)
     market = load_longhua_market_data(str(PROJECT / "forecasting_module"))
     factor_path = next(PROJECT.rglob("numerical_factors_for_downstream.csv"))
     with factor_path.open(encoding="utf-8-sig", newline="") as handle:
@@ -361,6 +363,8 @@ def create_dispatch():
                                    "data_update_date": data_update_date,
                                    "last_forecast_date": forecasts[published_origin][-1]["target"],
                                    "cost_engine": "on_request"})
+        if parsed.path == "/api/forecast-study":
+            return json_response(forecast_study)
         if parsed.path == "/api/context":
             origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
             if origin not in forecasts:

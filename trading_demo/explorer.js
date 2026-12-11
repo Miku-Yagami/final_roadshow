@@ -101,6 +101,34 @@ registerQuestion({
   }
 });
 registerQuestion({
+  id:'seven-day-study', phase:'research',
+  short:['Seven-day forecast study','七日预测实验'],
+  title:['How much did the seven-day forecast improve?','七日预测的误差改善了多少？'],
+  owner:'Longhua Zou', related:['benchmark','factors'],
+  async render(body,c,current) {
+    const study=await getJSON('/api/forecast-study');
+    if(!current()) return;
+    const byId=Object.fromEntries(study.models.map(row=>[row.id,row]));
+    const baseline=byId.last.test_budget, final=byId.ensemble.test_budget;
+    const reduction=baseline-final;
+    answerLine(body,localText(
+      `Across ${study.scope.origins} decision dates, the final ensemble reduced mean absolute budget error by ${reduction.toFixed(2)} CNY per 100 MWh (${(100*reduction/baseline).toFixed(2)}%) against the last known price.`,
+      `在 ${study.scope.origins} 个决策日中，最终组合相对最近披露价格使每 100 MWh 的平均绝对预算误差降低 ${reduction.toFixed(2)} 元（${(100*reduction/baseline).toFixed(2)}%）。`));
+    const metrics=valuesList([
+      [localText('Last known price','最近披露价格'),baseline.toFixed(2)],
+      [localText('Price + calendar','价格与日历'),byId.price.test_budget.toFixed(2)],
+      [localText('Price + IPCA K=2','价格与 IPCA K=2'),byId.ipca.test_budget.toFixed(2)],
+      [localText('Price + formal SRF','价格与正式 SRF'),byId.srf.test_budget.toFixed(2)],
+      [localText('Both factors','两类因子联合'),byId.joint.test_budget.toFixed(2)],
+      [localText('Final ensemble','最终组合'),final.toFixed(2)]
+    ],'compare-metrics');
+    detail(body,localText('View model comparison · CNY per 100 MWh','查看模型对照 · 元/100 MWh'),metrics);
+    body.append(textNode('p',localText(
+      'This is the corrected aggregate experiment. Its daily forecasts and interval coverage have not been exported in the same version; the date-by-date purchase desk uses the archived output.',
+      '这是勘误后的汇总实验。同版本逐日预测和区间覆盖率尚未导出；按日期操作的采购页面使用存档输出。'),'hint'));
+  }
+});
+registerQuestion({
   id:'sources',phase:'before',short:['Source records','行情与原始证据'],
   title:['What evidence supports each selection?','这些商品有哪些决策前可查的依据？'],owner:'Lutao Yan',related:['ranking','forecast'],
   render(body) {

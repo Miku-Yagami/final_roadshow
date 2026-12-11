@@ -29,6 +29,16 @@ screening, evidence and the separate next-day replay. The headline-count proxy
 comes from the forecasting module; Jun Zhang's native semantic factor is not
 used in the published seven-day result. Hanwen Sun built this interface.
 
+Longhua's corrected aggregate seven-day study is available under **Market
+evidence → Research results → Seven-day forecast study** and at
+`GET /api/forecast-study`. Its final ensemble has a mean absolute budget error
+of 5,970.84 CNY per 100 MWh over 283 decision dates, versus 7,143.93 for the
+last-known-price baseline. The corrected study uses IPCA K=2 and formal SRF.
+It is a separate experiment version: same-version daily forecasts and interval
+coverage have not been exported, so the date-selectable purchase desk continues
+to use the archived seven-day output. Do not read the study's aggregate scores
+as the accuracy of a selected desk date.
+
 The default deviation charge of 50 CNY/MWh is a research assumption. The
 buyer must verify its own terms and execute trades in its own system.
 

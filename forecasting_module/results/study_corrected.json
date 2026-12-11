@@ -1,0 +1,195 @@
+{
+  "scope": {
+    "version": "table8-corrected-20261211",
+    "unit": "CNY per 100 MWh",
+    "price_unit": "CNY/MWh",
+    "quantity_mwh": 100,
+    "origins": 283,
+    "forecasts": 1981,
+    "distinct_target_days": 289,
+    "origin_start": "2026-01-01",
+    "origin_end": "2026-10-10",
+    "target_end": "2026-10-17",
+    "validation_origins": 176,
+    "validation_forecasts": 1232,
+    "numeric_family": "IPCA K=2",
+    "semantic_family": "正式 SRF（含报道活跃度）",
+    "authority": "当前结果报告第八表；用户于本次交接任务确认 SRF 已正确接入及第八表已勘误。",
+    "derivation": "从第八表展示到小数点后两位的值复算金额差及改善率；不反推逐日残差。"
+  },
+  "models": [
+    {
+      "id": "weekday",
+      "label": "最近同星期价格",
+      "english": "Same weekday",
+      "validation_budget": 6141.86,
+      "test_budget": 7908.08,
+      "test_rmse": 106.08,
+      "price_mae": 79.0808
+    },
+    {
+      "id": "last",
+      "label": "最近披露价格",
+      "english": "Last known price",
+      "validation_budget": 5549.27,
+      "test_budget": 7143.93,
+      "test_rmse": 96.25,
+      "price_mae": 71.4393
+    },
+    {
+      "id": "price",
+      "label": "价格历史与日历",
+      "english": "Price + calendar",
+      "validation_budget": 4757.62,
+      "test_budget": 6265.33,
+      "test_rmse": 85.0,
+      "price_mae": 62.6533
+    },
+    {
+      "id": "activity",
+      "label": "价格 + 标题数与机构数",
+      "english": "Price + activity",
+      "validation_budget": 4687.75,
+      "test_budget": 6159.55,
+      "test_rmse": 85.31,
+      "price_mae": 61.5955
+    },
+    {
+      "id": "ipca",
+      "label": "价格 + IPCA (K=2)",
+      "english": "Price + IPCA",
+      "validation_budget": 4659.84,
+      "test_budget": 6166.78,
+      "test_rmse": 83.04,
+      "price_mae": 61.6678
+    },
+    {
+      "id": "srf",
+      "label": "价格 + SRF，含报道量",
+      "english": "Price + SRF",
+      "validation_budget": 4636.08,
+      "test_budget": 6196.04,
+      "test_rmse": 82.53,
+      "price_mae": 61.9604
+    },
+    {
+      "id": "joint",
+      "label": "价格 + IPCA + SRF",
+      "english": "Price + IPCA + SRF",
+      "validation_budget": 4536.87,
+      "test_budget": 6099.82,
+      "test_rmse": 80.63,
+      "price_mae": 60.9982
+    },
+    {
+      "id": "ensemble",
+      "label": "最终加权组合",
+      "english": "Final ensemble",
+      "validation_budget": 4480.18,
+      "test_budget": 5970.84,
+      "test_rmse": 79.14,
+      "price_mae": 59.7084
+    }
+  ],
+  "comparisons": [
+    {
+      "label": "最终组合相对最近价",
+      "baseline": "last",
+      "after": "ensemble",
+      "budget_reduction": 1173.09,
+      "budget_reduction_pct": 16.420793596801758,
+      "rmse_reduction": 17.11,
+      "rmse_reduction_pct": 17.776623376623377
+    },
+    {
+      "label": "最终组合相对同星期",
+      "baseline": "weekday",
+      "after": "ensemble",
+      "budget_reduction": 1937.24,
+      "budget_reduction_pct": 24.496970187453844,
+      "rmse_reduction": 26.94,
+      "rmse_reduction_pct": 25.39592760180996
+    },
+    {
+      "label": "IPCA 独立增量",
+      "baseline": "price",
+      "after": "ipca",
+      "budget_reduction": 98.55,
+      "budget_reduction_pct": 1.572941888136778,
+      "rmse_reduction": 1.96,
+      "rmse_reduction_pct": 2.3058823529411763
+    },
+    {
+      "label": "SRF 整组独立增量",
+      "baseline": "price",
+      "after": "srf",
+      "budget_reduction": 69.29,
+      "budget_reduction_pct": 1.1059273813191006,
+      "rmse_reduction": 2.47,
+      "rmse_reduction_pct": 2.9058823529411764
+    },
+    {
+      "label": "已有 SRF 再加 IPCA",
+      "baseline": "srf",
+      "after": "joint",
+      "budget_reduction": 96.22,
+      "budget_reduction_pct": 1.5529273536000414,
+      "rmse_reduction": 1.9,
+      "rmse_reduction_pct": 2.3021931418877983
+    },
+    {
+      "label": "已有 IPCA 再加 SRF",
+      "baseline": "ipca",
+      "after": "joint",
+      "budget_reduction": 66.96,
+      "budget_reduction_pct": 1.0858178822659474,
+      "rmse_reduction": 2.41,
+      "rmse_reduction_pct": 2.902215799614644
+    },
+    {
+      "label": "两类因子联合增量",
+      "baseline": "price",
+      "after": "joint",
+      "budget_reduction": 165.51,
+      "budget_reduction_pct": 2.641680486103685,
+      "rmse_reduction": 4.37,
+      "rmse_reduction_pct": 5.141176470588235
+    },
+    {
+      "label": "最终组合相对价格模型",
+      "baseline": "price",
+      "after": "ensemble",
+      "budget_reduction": 294.49,
+      "budget_reduction_pct": 4.700311076990358,
+      "rmse_reduction": 5.86,
+      "rmse_reduction_pct": 6.894117647058824
+    },
+    {
+      "label": "加权组合的进一步改善",
+      "baseline": "joint",
+      "after": "ensemble",
+      "budget_reduction": 128.98,
+      "budget_reduction_pct": 2.114488624254486,
+      "rmse_reduction": 1.49,
+      "rmse_reduction_pct": 1.8479474141138534
+    },
+    {
+      "label": "报道活跃度增量",
+      "baseline": "price",
+      "after": "activity",
+      "budget_reduction": 105.78,
+      "budget_reduction_pct": 1.6883388424871475,
+      "rmse_reduction": -0.31,
+      "rmse_reduction_pct": -0.36470588235294116
+    },
+    {
+      "label": "SRF 相对报道量控制",
+      "baseline": "activity",
+      "after": "srf",
+      "budget_reduction": -36.49,
+      "budget_reduction_pct": -0.5924134068235504,
+      "rmse_reduction": 2.78,
+      "rmse_reduction_pct": 3.2587035517524323
+    }
+  ]
+}
