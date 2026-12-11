@@ -59,3 +59,27 @@ The request-driven seven-day desk continues to use its own spread model.
 The additional CSV and JSONL files are frozen views of Lutao's v1.1 output.
 Regenerate them with `python3 scripts/export_screening.py /path/to/information_screening_module/outputs`.
 Run `python -m unittest discover -s tests` after changing a data snapshot.
+
+### Add a question to the evidence explorer
+
+The evidence page shows one answer at a time. Choose a phase and a question, or
+link to it with `?lang=zh&page=evidence&origin=2026-09-15&topic=forecast`.
+The ranking, source index and procurement engine use their existing data.
+
+Register a topic in `trading_demo/explorer.js` with a unique ID, phase
+(`before`, `after`, or `research`), short navigation label, question title,
+owner, optional related topic IDs and a render function. Labels use
+`[English, 中文]`. The menu and section heading are generated from the registry.
+
+The renderer receives an empty answer element, the selected decision context
+and a callback that checks whether its request still belongs to the visible
+question and date. Give one answer first. Put the supporting figures and
+methods in a native disclosure using `detail`. For async results, recheck
+`current()` after every await before updating the DOM. Use text nodes for
+source data and bilingual empty states for missing records. Keep outcome
+queries inside after-delivery renderers; `reviewRecord` checks the delivery
+date. Do not load or use settlement results when rendering pre-decision topics.
+
+For example, a future qualitative module can register one dated evidence
+question under `before` and one evaluation question under `research`.
+It does not need another permanent block or changes to the navigation layout.

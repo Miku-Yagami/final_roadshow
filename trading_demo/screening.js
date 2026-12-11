@@ -142,49 +142,17 @@ function renderSource() {
   if (!docs.length) $('sources').textContent=t('noSources');
 }
 
-function renderStudy() {
-  const c=state.context, r=c.team_da_replay, risk=c.risk;
-  $('replay-before').innerHTML=r?valuesList([
-    [localText('Original','原组合 A'),fmtValue(r.A)], [localText('All eligible','全量 B'),fmtValue(r.B)],
-    [localText('Rule shortlist','规则 C'),fmtValue(r.C)], [localText('DeepFM shortlist','筛选 D'),fmtValue(r.D)]
-  ],'compare-metrics'):'<p class="hint">'+localText('Only screening records are available at this cutoff.','此截点有商品筛选记录，次日联合对照未覆盖。')+'</p>';
-  $('risk-flags').innerHTML=risk?'<p><strong>'+localText('Risk at the cutoff','起报时风险判断')+'</strong></p>'+
-    valuesList([[localText('Expected RT − DA (CNY/MWh)','预计实时减日前（元/MWh）'),fmtValue(risk.pred_selected)],
-      [localText('Spread ≥ '+risk.threshold,'价差 ≥ '+risk.threshold),fmtPercent(risk.prob_selected)+' · '+alertText(risk.alert_selected)],
-      [localText('RT ≥ '+fmtValue(risk.rt_threshold),'实时均价 ≥ '+fmtValue(risk.rt_threshold)),fmtPercent(risk.rt_prob_selected)+' · '+alertText(risk.rt_alert_selected)]],'quote-metrics')+
-    '<p class="hint">'+localText('Frequencies among 60 similar days. Alert cutoffs: ','60 个历史相似日的事件频率。两项提醒门槛依次为 ')+fmtPercent(risk.alert_probability)+' / '+fmtPercent(risk.rt_alert_probability)+'</p>':'';
-  $('show-after').disabled=!r;
-  $('after-panel').style.display='none';$('after-panel').replaceChildren();
-  $('research-results').innerHTML='<h2>'+localText('Does screening help across dates?','放到全部测试日，筛选有用吗？')+'</h2>'+
-    '<p>'+localText('335 test days · 24.63 eligible commodities per day → 2.91 selected. The priority list shrank by 88.18%.','个人独立实验覆盖 335 个测试日，每日平均 24.63 个合格商品，入选 2.91 个，优先清单缩短 88.18%。')+'</p>'+
-    valuesList([[localText('Electricity only','仅电力'), '53.16'],[localText('All eligible','全量商品'),'58.99'],[localText('Rule shortlist','规则筛选'),'53.17'],[localText('DeepFM shortlist','DeepFM 筛选'),'55.25']],'quote-metrics')+
-    '<small>'+localText('Next-day price MAE (CNY/MWh), lower is better. Screening improved on all inputs by 6.34%. Electricity alone had the lowest error.','次日电价 MAE（元/MWh），越低越好。相对全量输入，筛选后误差降低 6.34%；仅电力基线误差最低。')+'</small>';
-}
-
-function alertText(flag) {return flag?localText('Alert','触发'):localText('Below threshold','低于门槛')}
-
 function renderContext() {
-  const c=state.context;if(!c)return;
+  const c = state.context;
+  if (!c) return;
   stopRanking();
-  if (screeningView.day!==c.origin_date) {
-    screeningView.day=c.origin_date;screeningView.expanded=false;
-    screeningView.symbol=c.origin_date==='2026-09-15'?'SC':null;
+  const changed = screeningView.day !== c.origin_date;
+  if (changed) {
+    screeningView.day = c.origin_date;
+    screeningView.expanded = false;
+    screeningView.symbol = c.origin_date === '2026-09-15' ? 'SC' : null;
   }
-  $('market-date').value=c.origin_date;
-  $('evidence-date').textContent=c.origin_date+'　→　'+c.target_date+'　·　'+t('cutoff')+' '+(c.cutoff_time||'—');
-  $('evidence-summary').innerHTML='<strong>'+fmtValue(c.eligible_count,0)+'</strong><span>'+t('eligible')+'</span> → <strong>'+(c.candidates||[]).filter(r=>r.selected).length+'</strong><span>'+t('selectedCount')+'</span>';
-  renderRanking();renderSource();renderStudy();
-}
-
-async function showAfter(){
-  const origin=$('origin').value, after=await getJSON('/api/after?origin='+encodeURIComponent(origin));
-  if(origin!==$('origin').value || state.context?.origin_date!==origin)return;
-  const panel=$('after-panel');panel.style.display='block';
-  if(!after.available){panel.textContent=t('noAfter');return}
-  panel.innerHTML=valuesList([[t('actual')+' (¥/MWh)',fmtValue(after.actual_da)],[localText('Real-time price','实时价')+' (¥/MWh)',fmtValue(after.actual_rt)],
-    [localText('Original → screened absolute error','原版 → 筛选版绝对误差')+' (¥/MWh)',fmtValue(after.abs_error_A)+' → '+fmtValue(after.abs_error_D)]],'compare-metrics')+
-    '<h3>'+localText('Procurement replay · fixed assumptions','采购模拟 · 固定实验参数')+'</h3>'+
-    valuesList([[localText('Original → screened day-ahead share','日前比例：原方案 → 筛选方案'),fmtPercent(after.ratio_original)+' → '+fmtPercent(after.ratio_selected)],
-    [localText('Simulated saving (CNY)','模拟节省（元）'),fmtValue(after.simulated_saving)]],'compare-metrics')+
-    '<small>'+localText('Archived experiment, 100 MWh expected demand and 50 CNY/MWh deviation charge. It keeps the original DA forecast and shifts the spread center.','该实验按预计用电 100 MWh、偏差费率 50 元/MWh 回放，固定原日前预测，调整价差中心。')+'</small>';
+  $('market-date').value = c.origin_date;
+  $('evidence-date').textContent = c.origin_date + ' → ' + c.target_date + ' · ' + t('cutoff') + ' ' + (c.cutoff_time || '—');
+  renderExplorer(changed);
 }

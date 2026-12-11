@@ -46,7 +46,7 @@ def build(output):
     html = html.replace('src="/live_demo.js"', 'src="bridge.js"></script><script src="live_demo.js"')
     (output / "index.html").write_text(html, encoding="utf-8")
     for path in (ASSETS / "bridge.js", ASSETS / "worker.js", ROOT / "trading_demo/live_demo.js",
-                 ROOT / "trading_demo/screening.js", ROOT / "trading_demo/screening.css"):
+                 ROOT / "trading_demo/explorer.js", ROOT / "trading_demo/screening.js", ROOT / "trading_demo/screening.css"):
         shutil.copy(path, output)
     (output / ".nojekyll").touch()
 

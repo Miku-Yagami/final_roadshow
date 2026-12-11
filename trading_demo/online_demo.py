@@ -330,6 +330,7 @@ def create_dispatch():
     legacy_script = (HERE / "online_ui.js").read_bytes()
 
     screening_assets = {
+        "/explorer.js": ((HERE / "explorer.js").read_bytes(), "text/javascript; charset=utf-8", 200),
         "/screening.js": ((HERE / "screening.js").read_bytes(), "text/javascript; charset=utf-8", 200),
         "/screening.css": ((HERE / "screening.css").read_bytes(), "text/css; charset=utf-8", 200),
     }
