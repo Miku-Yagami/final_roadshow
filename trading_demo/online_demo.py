@@ -276,7 +276,7 @@ def page_html():
     return (start + '<script src="/online_ui.js"></script></body></html>').encode("utf-8")
 
 
-def serve(host, port):
+def create_dispatch():
     origins, forecasts, published_origin = load_forecasts()
     market = load_longhua_market_data(str(PROJECT / "forecasting_module"))
     factor_path = next(PROJECT.rglob("numerical_factors_for_downstream.csv"))
@@ -285,6 +285,37 @@ def serve(host, port):
     screening_path = PROJECT / "information_screening_module" / "outputs" / "screening_handoff.jsonl"
     with screening_path.open(encoding="utf-8") as handle:
         screening = {row["origin_date"]: row for row in map(json.loads, handle)}
+    ranking = defaultdict(list)
+    with (screening_path.parent / "ranking_audit.csv").open(encoding="utf8") as f:
+        for row in csv.DictReader(f):
+            ranking[row["origin_date"]].append({
+                "code": row["commodity_id"], "name": row["name"], "sector": row["sector"],
+                "rank": int(float(row["rank"])) if row["rank"] else None,
+                "score": float(row["score"]) if row["score"] else None,
+                "eligible": row["eligible"] == "True", "selected": row["selected"] == "True",
+                "reason": row["reason"],
+            })
+    with (screening_path.parent / "extension_evidence.jsonl").open(encoding="utf8") as f:
+        source_index = {r["evidence_id"]: r for r in map(json.loads, f)}
+
+    quote_series = defaultdict(list)
+    with (screening_path.parent / "quote_history.csv").open(encoding="utf8") as f:
+        for row in csv.DictReader(f):
+            quote_series[row["commodity_id"]].append(row)
+    for series in quote_series.values():
+        series.sort(key=lambda row: row["trade_date"])
+
+    def selected_with_history(row):
+        selected = []
+        for candidate in row["candidates"]:
+            if not candidate.get("selected"):
+                continue
+            window = [q for q in quote_series[candidate["commodity_id"]]
+                      if q["available_at"] <= row["forecast_cutoff"] and q["trade_date"] <= candidate["trade_date"]][-20:]
+            history = [{"date": q["trade_date"], "ret": float(q["ret_1d"]) if q["ret_1d"] else None} for q in window]
+            selected.append({**candidate, "history": history})
+        return selected
+
     replay_before = {}
     replay_after = {}
     if LUTAO_DATA:
@@ -298,131 +329,149 @@ def serve(host, port):
     legacy_html = page_html()
     legacy_script = (HERE / "online_ui.js").read_bytes()
 
+    screening_assets = {
+        "/explorer.js": ((HERE / "explorer.js").read_bytes(), "text/javascript; charset=utf-8", 200),
+        "/screening.js": ((HERE / "screening.js").read_bytes(), "text/javascript; charset=utf-8", 200),
+        "/screening.css": ((HERE / "screening.css").read_bytes(), "text/css; charset=utf-8", 200),
+    }
+
+    def json_response(payload, status=200):
+        return json.dumps(payload, ensure_ascii=False), "application/json; charset=utf-8", status
+
+    def dispatch(path):
+        parsed = urlparse(path)
+        if parsed.path in screening_assets:
+            return screening_assets[parsed.path]
+        if parsed.path in ("/", "/index.html"):
+            return html, "text/html; charset=utf-8", 200
+        if parsed.path == "/live_demo.js":
+            return script, "text/javascript; charset=utf-8", 200
+        if parsed.path == "/legacy":
+            return legacy_html, "text/html; charset=utf-8", 200
+        if parsed.path == "/online_ui.js":
+            return legacy_script, "text/javascript; charset=utf-8", 200
+        if parsed.path == "/api/dates":
+            return json_response({"dates": origins, "default": published_origin,
+                                   "published_origin": published_origin,
+                                   "data_update_date": data_update_date,
+                                   "last_forecast_date": forecasts[published_origin][-1]["target"]})
+        if parsed.path == "/api/health":
+            return json_response({"status": "ok", "forecast_dates": len(origins),
+                                   "published_origin": published_origin,
+                                   "data_update_date": data_update_date,
+                                   "last_forecast_date": forecasts[published_origin][-1]["target"],
+                                   "cost_engine": "on_request"})
+        if parsed.path == "/api/context":
+            origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
+            if origin not in forecasts:
+                return json_response({"error": "Unknown decision date"}, 400)
+            row = replay_before.get(origin)
+            if row:
+                return json_response({
+                    "origin_date": origin, "target_date": row["target_date"],
+                    "cutoff_time": row["forecast_cutoff"], "status": row["status"],
+                    "eligible_count": row["eligible_count"], "ranking": ranking[origin],
+                    "candidates": selected_with_history(row), "sources": row["sources"],
+                    "risk": row["risk"], "team_da_replay": row["team_da_replay"],
+                    "screening_scope": "independent_next_day_replay",
+                })
+            row = screening.get(origin)
+            if row:
+                return json_response({
+                    "origin_date": origin, "target_date": row.get("target_date", ""),
+                    "cutoff_time": row.get("forecast_cutoff", ""),
+                    "status": row.get("status", ""),
+                    "eligible_count": sum(item["eligible"] for item in ranking[origin]),
+                    "ranking": ranking[origin],
+                    "candidates": selected_with_history(row),
+                    "sources": [source_index[key] for key in row["selected_source_ids"] if key in source_index],
+                    "screening_scope": "screening_only",
+                })
+            return json_response({"origin_date": origin, "status": "unavailable",
+                                   "candidates": [], "sources": [],
+                                   "screening_scope": "none"})
+        if parsed.path == "/api/after":
+            origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
+            if origin not in forecasts:
+                return json_response({"error": "Unknown decision date"}, 400)
+            row = replay_after.get(origin)
+            if not row:
+                return json_response({"origin_date": origin, "available": False})
+            return json_response({"origin_date": origin, "available": True,
+                                   **{key: (float(value) if key not in ("origin_date", "target_date") else value)
+                                      for key, value in row.items()}})
+        if parsed.path == "/api/factors":
+            origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
+            if origin not in forecasts:
+                return json_response({"error": "Choose a decision date from the available list"}, 400)
+            forecast = forecasts[origin][0]
+            factor_date = forecast.get("factor_date", "")
+            numeric = numeric_factors.get(factor_date, {})
+            age = (date.fromisoformat(origin) - date.fromisoformat(factor_date)).days if factor_date else None
+            numeric_columns = ("pca_k1_f1", "pca_k2_f1", "pca_k2_f2", "ipca_k1_f1", "ipca_k2_f1", "ipca_k2_f2")
+            usable = bool(numeric and age is not None and age <= 10 and
+                          numeric.get("quality_flag") == "usable" and
+                          numeric.get("available_at", "")[:10] <= origin and
+                          all(numeric.get(key) for key in numeric_columns))
+            screen = screening.get(origin, {})
+            selected = [dict(code=c["commodity_id"], name=c["name"], sector=c["sector"],
+                             channel=c["channel"], interpretation=c["interpretation"])
+                        for c in screen.get("candidates", []) if c.get("selected")]
+            return json_response({"origin_date": origin,
+                                   "ziwei": {"factor_date": factor_date, "factor_age_days": age,
+                                              "factor_value": float(numeric["ipca_k1_f1"]) if usable else None,
+                                              "used_in_price_forecast": usable,
+                                              "panel_size": 21,
+                                              "factor_name": "IPCA K=1"},
+                                   "jun": {"native_factor_used": bool(forecast.get("srf_evidence")),
+                                           "title_proxy_evidence": bool(forecast.get("title_evidence")),
+                                           "title_count": (int(float(forecast["title_count"]))
+                                                           if forecast.get("title_count") else None),
+                                           "proxy_in_forecast": bool(forecast.get("title_count")),
+                                           "native_factor_status": "not_in_published_forecast",
+                                           "research_output": {"texts_checked": 6780,
+                                                               "texts_passing_structure_and_citation": 6659,
+                                                               "nonempty_daily_factor_cells_all_source": 5680}},
+                                   "lutao": {"screening_available": bool(screen),
+                                              "selected": selected,
+                                              "used_in_price_forecast": False}})
+        if parsed.path == "/api/decision":
+            query = parse_qs(parsed.query)
+            origin = query.get("origin", [published_origin])[0]
+            risk = query.get("risk", ["balanced"])[0]
+            try:
+                demand = float(query.get("demand", ["100"])[0])
+                penalty = float(query.get("penalty", ["0"])[0])
+                if origin not in forecasts:
+                    raise ValueError("Choose a decision date from the available list")
+                if risk not in ("balanced", "conservative", "aggressive"):
+                    raise ValueError("Unknown risk preference")
+                if not 1 <= demand <= 10000:
+                    raise ValueError("Demand must be between 1 and 10,000 MWh")
+                if not 0 <= penalty <= 500:
+                    raise ValueError("Deviation charge must be between 0 and 500 CNY/MWh")
+                return json_response(calculate_run(origin, demand, risk, penalty, forecasts, market))
+            except (ValueError, KeyError) as exc:
+                return json_response({"error": str(exc)}, 400)
+        return json_response({"error": "Not found"}, 404)
+
+    return dispatch
+
+
+def serve(host, port):
+    dispatch = create_dispatch()
+
     class Handler(BaseHTTPRequestHandler):
-        def send_bytes(self, content, content_type, status=200):
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
-
-        def send_json(self, payload, status=200):
-            self.send_bytes(json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", status)
-
         def do_GET(self):
-            parsed = urlparse(self.path)
-            if parsed.path in ("/", "/index.html"):
-                return self.send_bytes(html, "text/html; charset=utf-8")
-            if parsed.path == "/live_demo.js":
-                return self.send_bytes(script, "text/javascript; charset=utf-8")
-            if parsed.path == "/legacy":
-                return self.send_bytes(legacy_html, "text/html; charset=utf-8")
-            if parsed.path == "/online_ui.js":
-                return self.send_bytes(legacy_script, "text/javascript; charset=utf-8")
-            if parsed.path == "/api/dates":
-                return self.send_json({"dates": origins, "default": published_origin,
-                                       "published_origin": published_origin,
-                                       "data_update_date": data_update_date,
-                                       "last_forecast_date": forecasts[published_origin][-1]["target"]})
-            if parsed.path == "/api/health":
-                return self.send_json({"status": "ok", "forecast_dates": len(origins),
-                                       "published_origin": published_origin,
-                                       "data_update_date": data_update_date,
-                                       "last_forecast_date": forecasts[published_origin][-1]["target"],
-                                       "cost_engine": "on_request"})
-            if parsed.path == "/api/context":
-                origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
-                if origin not in forecasts:
-                    return self.send_json({"error": "Unknown decision date"}, 400)
-                row = replay_before.get(origin)
-                if row:
-                    return self.send_json({
-                        "origin_date": origin, "target_date": row["target_date"],
-                        "cutoff_time": row["forecast_cutoff"], "status": row["status"],
-                        "eligible_count": row["eligible_count"],
-                        "candidates": row["candidates"], "sources": row["sources"],
-                        "risk": row["risk"], "team_da_replay": row["team_da_replay"],
-                        "screening_scope": "independent_next_day_replay",
-                    })
-                row = screening.get(origin)
-                if row:
-                    return self.send_json({
-                        "origin_date": origin, "target_date": row.get("target_date", ""),
-                        "cutoff_time": row.get("forecast_cutoff", ""),
-                        "status": row.get("status", ""),
-                        "eligible_count": row.get("eligible_count", 0),
-                        "candidates": [c for c in row.get("candidates", []) if c.get("selected")],
-                        "sources": row.get("sources", []),
-                        "screening_scope": "screening_only",
-                    })
-                return self.send_json({"origin_date": origin, "status": "unavailable",
-                                       "candidates": [], "sources": [],
-                                       "screening_scope": "none"})
-            if parsed.path == "/api/after":
-                origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
-                if origin not in forecasts:
-                    return self.send_json({"error": "Unknown decision date"}, 400)
-                row = replay_after.get(origin)
-                if not row:
-                    return self.send_json({"origin_date": origin, "available": False})
-                return self.send_json({"origin_date": origin, "available": True,
-                                       **{key: (float(value) if key not in ("origin_date", "target_date") else value)
-                                          for key, value in row.items()}})
-            if parsed.path == "/api/factors":
-                origin = parse_qs(parsed.query).get("origin", [published_origin])[0]
-                if origin not in forecasts:
-                    return self.send_json({"error": "Choose a decision date from the available list"}, 400)
-                forecast = forecasts[origin][0]
-                factor_date = forecast.get("factor_date", "")
-                numeric = numeric_factors.get(factor_date, {})
-                age = (date.fromisoformat(origin) - date.fromisoformat(factor_date)).days if factor_date else None
-                numeric_columns = ("pca_k1_f1", "pca_k2_f1", "pca_k2_f2", "ipca_k1_f1", "ipca_k2_f1", "ipca_k2_f2")
-                usable = bool(numeric and age is not None and age <= 10 and
-                              numeric.get("quality_flag") == "usable" and
-                              numeric.get("available_at", "")[:10] <= origin and
-                              all(numeric.get(key) for key in numeric_columns))
-                screen = screening.get(origin, {})
-                selected = [dict(code=c["commodity_id"], name=c["name"], sector=c["sector"],
-                                 channel=c["channel"], interpretation=c["interpretation"])
-                            for c in screen.get("candidates", []) if c.get("selected")]
-                return self.send_json({"origin_date": origin,
-                                       "ziwei": {"factor_date": factor_date, "factor_age_days": age,
-                                                  "factor_value": float(numeric["ipca_k1_f1"]) if usable else None,
-                                                  "used_in_price_forecast": usable,
-                                                  "panel_size": 21,
-                                                  "factor_name": "IPCA K=1"},
-                                       "jun": {"native_factor_used": bool(forecast.get("srf_evidence")),
-                                               "title_proxy_evidence": bool(forecast.get("title_evidence")),
-                                               "title_count": (int(float(forecast["title_count"]))
-                                                               if forecast.get("title_count") else None),
-                                               "proxy_in_forecast": bool(forecast.get("title_count")),
-                                               "native_factor_status": "not_in_published_forecast",
-                                               "research_output": {"texts_checked": 6780,
-                                                                   "texts_passing_structure_and_citation": 6659,
-                                                                   "nonempty_daily_factor_cells_all_source": 5680}},
-                                       "lutao": {"screening_available": bool(screen),
-                                                  "selected": selected,
-                                                  "used_in_price_forecast": False}})
-            if parsed.path == "/api/decision":
-                query = parse_qs(parsed.query)
-                origin = query.get("origin", [published_origin])[0]
-                risk = query.get("risk", ["balanced"])[0]
-                try:
-                    demand = float(query.get("demand", ["100"])[0])
-                    penalty = float(query.get("penalty", ["0"])[0])
-                    if origin not in forecasts:
-                        raise ValueError("Choose a decision date from the available list")
-                    if risk not in ("balanced", "conservative", "aggressive"):
-                        raise ValueError("Unknown risk preference")
-                    if not 1 <= demand <= 10000:
-                        raise ValueError("Demand must be between 1 and 10,000 MWh")
-                    if not 0 <= penalty <= 500:
-                        raise ValueError("Deviation charge must be between 0 and 500 CNY/MWh")
-                    return self.send_json(calculate_run(origin, demand, risk, penalty, forecasts, market))
-                except (ValueError, KeyError) as exc:
-                    return self.send_json({"error": str(exc)}, 400)
-            return self.send_json({"error": "Not found"}, 404)
+            body, mime, status = dispatch(self.path)
+            if isinstance(body, str):
+                body = body.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", mime)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
 
     server = HTTPServer((host, port), Handler)
     print("Purchasing desk: http://%s:%s/" % (host, port), flush=True)

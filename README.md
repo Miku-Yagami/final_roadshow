@@ -31,3 +31,55 @@ used in the published seven-day result. Hanwen Sun built this interface.
 
 The default deviation charge of 50 CNY/MWh is a research assumption. The
 buyer must verify its own terms and execute trades in its own system.
+
+## Roadshow preview
+
+The fork publishes `codex/roadshow-demo` to GitHub Pages on every push. In this
+preview the browser downloads a pinned Pyodide runtime and the archived inputs
+from the site itself. A background worker executes the same Python request
+handler and cost engine as the local server when a user changes parameters.
+The first visit downloads the scientific libraries. For the native HTTP API,
+legacy interface and MCP integration, use the Python server locally.
+
+Build and serve the browser preview locally:
+```sh
+python3 deploy/pages/build.py /tmp/roadshow-site
+python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/roadshow-site
+```
+
+### Market intelligence replay
+
+Open the evidence view with `?lang=zh&page=evidence&origin=2026-09-15`.
+Replay the ranking, inspect each selected commodity and its available sources,
+then reveal the after-delivery comparison. On 14 April the risk panel explains
+the alerts. On 6 March the retrospective shows the change in the day-ahead
+share. The 283-day procurement replay uses fixed historical assumptions.
+The request-driven seven-day desk continues to use its own spread model.
+
+The additional CSV and JSONL files are frozen views of Lutao's v1.1 output.
+Regenerate them with `python3 scripts/export_screening.py /path/to/information_screening_module/outputs`.
+Run `python -m unittest discover -s tests` after changing a data snapshot.
+
+### Add a question to the evidence explorer
+
+The evidence page shows one answer at a time. Choose a phase and a question, or
+link to it with `?lang=zh&page=evidence&origin=2026-09-15&topic=forecast`.
+The ranking, source index and procurement engine use their existing data.
+
+Register a topic in `trading_demo/explorer.js` with a unique ID, phase
+(`before`, `after`, or `research`), short navigation label, question title,
+owner, optional related topic IDs and a render function. Labels use
+`[English, 中文]`. The menu and section heading are generated from the registry.
+
+The renderer receives an empty answer element, the selected decision context
+and a callback that checks whether its request still belongs to the visible
+question and date. Give one answer first. Put the supporting figures and
+methods in a native disclosure using `detail`. For async results, recheck
+`current()` after every await before updating the DOM. Use text nodes for
+source data and bilingual empty states for missing records. Keep outcome
+queries inside after-delivery renderers; `reviewRecord` checks the delivery
+date. Do not load or use settlement results when rendering pre-decision topics.
+
+For example, a future qualitative module can register one dated evidence
+question under `before` and one evaluation question under `research`.
+It does not need another permanent block or changes to the navigation layout.
