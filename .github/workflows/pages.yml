@@ -1,7 +1,7 @@
 name: Roadshow preview
 on:
   push:
-    branches: [codex/roadshow-demo]
+    branches: [main, codex/roadshow-demo]
   workflow_dispatch:
 permissions:
   contents: read

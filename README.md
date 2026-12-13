@@ -11,8 +11,16 @@ market data when the page opens.
 py -3 -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 & .\.venv\Scripts\python.exe .\trading_demo\online_demo.py
-Start-Process 'http://127.0.0.1:8766/'
 ```
+
+Run these commands from the extracted repository folder. Keep that terminal
+open while the server runs. Open `http://127.0.0.1:8766/?lang=zh` in a browser.
+The HTML page needs the Python service. Opening the HTML file directly or
+using a plain static file server cannot run the purchase calculation APIs.
+
+On macOS or Linux, use `python3 -m venv .venv`,
+`.venv/bin/python -m pip install -r requirements.txt`, then
+`.venv/bin/python trading_demo/online_demo.py`.
 
 Use the decision date, demand, risk preference and deviation charge controls
 to calculate a seven-day plan. The Market evidence page shows source records
@@ -44,7 +52,7 @@ buyer must verify its own terms and execute trades in its own system.
 
 ## Roadshow preview
 
-The fork publishes `codex/roadshow-demo` to GitHub Pages on every push. In this
+Pushes to `main` or `codex/roadshow-demo` build and publish the GitHub Pages preview. In this
 preview the browser downloads a pinned Pyodide runtime and the archived inputs
 from the site itself. A background worker executes the same Python request
 handler and cost engine as the local server when a user changes parameters.
