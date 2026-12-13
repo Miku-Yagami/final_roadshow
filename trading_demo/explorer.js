@@ -181,16 +181,12 @@ registerQuestion({
 registerQuestion({
   id:'text',phase:'before',short:['News factors','新闻信号'],
   title:['Which text inputs reached the forecast?','新闻信号在这次预测中怎样使用？'],owner:'Jun Zhang · Longhua Zou',related:['sources','forecast'],
-  render(body) {
+  async render(body,c,current) {
     const j=state.factors?.jun;
-    if(!j) return answerLine(body,localText('No text record for this date.','当日无文本记录。'));
-    answerLine(body,j.proxy_in_forecast?localText('The title-count proxy for this date is '+j.title_count+'.','这个日期的标题数量代理值为 '+j.title_count+'。'):localText('No title-count proxy is reported for this date.','此日未记录标题数量代理。'));
-    body.append(textNode('p',localText('The published seven-day model uses its own text branch. Jun’s native semantic factors are a separate research output.','正式七日模型使用自己的文本分支。Jun 的原生语义因子作为单独的研究成果展示。'),'hint'));
-    const r=j.research_output;
-    if(r)detail(body,localText('View corpus checks','查看语料检查结果'),valuesList([
-      [localText('Passed structure and evidence checks','通过结构及引用检查的文本'),r.texts_passing_structure_and_citation+' / '+r.texts_checked],
-      [localText('Nonempty daily factor cells','全来源非空因子格'),String(r.nonempty_daily_factor_cells_all_source)]
-    ],'compare-metrics'));
+    if(j?.proxy_in_forecast) answerLine(body,localText(
+      'The selected seven-day forecast has title-count input '+j.title_count+'. Explore Jun’s dated semantic evidence and volatility review below.',
+      '所选七日预测的标题数量输入为 '+j.title_count+'。下方查看Jun的日度语义证据和波动预测复盘。'));
+    await window.renderJunNews(body,c,current);
   }
 });
 

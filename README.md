@@ -96,7 +96,7 @@ It does not need another permanent block or changes to the navigation layout.
 
 ## News factors and volatility review
 
-The shared desk includes a News factors tab with Chinese/English switching. Select a 2025 factor target date to inspect semantic scores and evidence. The oil case opens on 8 August 2025. Blank evidence remains missing and observed zero scores remain zero.
+Open Market evidence, then News factors. The answer pane includes Scores and source evidence and Volatility forecast review, with Chinese/English switching. Select a 2025 factor target date to inspect semantic scores and evidence. The oil case opens on 8 August 2025. Blank evidence remains missing and observed zero scores remain zero.
 
 The volatility panel reads Jun Zhang’s frozen paired forecasts for 74 delivery dates, 21 stations and six model settings. Select a date, station and model, then reveal the observed outcome. Changing the selection clears revealed results. This target is next-day intraday realized volatility in CNY/MWh.
 

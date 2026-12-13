@@ -1,14 +1,9 @@
 /* Jun's factor evidence and paired volatility forecasts inside the shared desk. */
 (() => {
-  const panel = document.createElement('section');
-  panel.id = 'news';
-  panel.className = 'page';
-  document.querySelector('main').insertBefore(panel, document.querySelector('main .footer'));
-  const nav = document.createElement('button');
-  nav.className = 'nav';
-  nav.dataset.page = 'news';
-  document.querySelector('nav').insertBefore(nav, document.getElementById('language'));
-  nav.addEventListener('click', () => showPage('news'));
+  const panel = document.createElement('div');
+  panel.id = 'jun-news-content';
+  let activeCurrent = () => false;
+  let activeView = 'source';
   let catalogData;
   let requestVersion = 0;
   let factorVersion = 0;
@@ -42,9 +37,9 @@
     try {
       const query = new URLSearchParams({date:selected.date,station:selected.station,model:selected.model,reveal:String(revealed)});
       const record = await getJSON('/api/news/replay?' + query);
-      if (version === requestVersion) renderReplay(record);
+      if (version === requestVersion && activeCurrent()) renderReplay(record);
     } catch (error) {
-      if (version === requestVersion) el('news-cutoff').textContent = error.message;
+      if (version === requestVersion && activeCurrent()) el('news-cutoff').textContent = error.message;
     }
   }
 
@@ -54,7 +49,7 @@
     el('news-source').innerHTML = '';
     try {
       const record = await getJSON('/api/news/factors?date=' + selected.factor);
-      if (version !== factorVersion) return;
+      if (version !== factorVersion || !activeCurrent()) return;
       const rows = Object.entries(record.fields).map(([key,value]) => {
         const [domain,channel] = key.split('.');
         return `<tr><td>${safe(zh() ? domains[domain] || domain : domain.replaceAll('_',' '))}</td><td>${safe(zh() ? channels[channel] || channel : channel.replaceAll('_',' '))}</td><td>${value === null ? '—' : number(value)}</td></tr>`;
@@ -70,16 +65,26 @@
         el('news-source').innerHTML = `<h3>${tr('该日证据索引','Dated evidence index')}</h3><p>${tr('贡献文档版本数','Contributing document versions')} ${(evidence.member_version_ids || []).length}</p><details><summary>${tr('展开索引','Inspect evidence index')}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${safe(JSON.stringify(evidence,null,2))}</pre></details>`;
       }
     } catch (error) {
-      if (version === factorVersion) el('news-source').textContent = error.message;
+      if (version === factorVersion && activeCurrent()) el('news-source').textContent = error.message;
     }
   }
 
   function render() {
-    nav.textContent = tr('新闻因子','News factors');
-    if (!catalogData) return;
-    panel.innerHTML = `<div class="intro"><div><h1>${tr('新闻信号与波动预测','News signals and volatility forecasts')}</h1><p>${tr('查看日度语义因子和来源，比较次日日内实测波动的两组预测。','Inspect dated semantic factors and compare paired forecasts of next-day intraday realized volatility.')}</p></div></div>
-      <div class="grid"><div class="box"><h2>${tr('语义因子与原文','Semantic factors and source evidence')}</h2><label>${tr('因子目标日','Factor target date')} <select id="news-factor-date">${options(catalogData.factor_dates,selected.factor)}</select></label><div id="news-source" style="margin:22px 0"></div><div id="news-fields"></div><p>${tr('0表示已观测评分，—表示该字段缺少合格证据。','Zero is an observed score; — means no eligible evidence for the field.')}</p></div>
+    if (!catalogData || !panel.isConnected || !activeCurrent()) return;
+    panel.innerHTML = `<div class="cases" style="margin-bottom:20px"><button class="secondary" id="jun-source-tab">${tr('语义评分与原文','Scores and source evidence')}</button><button class="secondary" id="jun-replay-tab">${tr('波动预测与复盘','Volatility forecast review')}</button></div>
+      <div class="grid" style="grid-template-columns:1fr"><div class="box"><h2>${tr('语义因子与原文','Semantic factors and source evidence')}</h2><label>${tr('因子目标日','Factor target date')} <select id="news-factor-date">${options(catalogData.factor_dates,selected.factor)}</select></label><div id="news-source" style="margin:22px 0"></div><div id="news-fields"></div><p>${tr('0表示已观测评分，—表示该字段缺少合格证据。','Zero is an observed score; — means no eligible evidence for the field.')}</p></div>
       <div class="box"><h2>${tr('波动预测复盘','Volatility forecast review')}</h2><div class="controls"><label>${tr('交割日','Delivery date')}<select id="news-date">${options(catalogData.dates,selected.date)}</select></label><label>${tr('物理站','Station')}<select id="news-station">${options(catalogData.stations,selected.station)}</select></label><label>${tr('模型设置','Model setting')}<select id="news-model">${options(catalogData.models,selected.model)}</select></label></div><p id="news-cutoff"></p><div id="news-chart"></div><button id="news-reveal" class="primary">${tr('揭示实测波动','Reveal observed volatility')}</button><div id="news-errors" aria-live="polite"></div><p>${tr('读取Jun交付包中的封存预测与实测记录。此处展示日内波动，单位元/MWh。','Reads frozen forecasts and observed records from Jun’s handoff. This view measures intraday volatility in CNY/MWh.')}</p></div></div>`;
+    const boxes = panel.querySelectorAll('.grid > .box');
+    function selectView(view) {
+      activeView = view;
+      boxes[0].style.display = view === 'source' ? '' : 'none';
+      boxes[1].style.display = view === 'replay' ? '' : 'none';
+      el('jun-source-tab').setAttribute('aria-pressed', String(view === 'source'));
+      el('jun-replay-tab').setAttribute('aria-pressed', String(view === 'replay'));
+    }
+    el('jun-source-tab').onclick = () => selectView('source');
+    el('jun-replay-tab').onclick = () => selectView('replay');
+    selectView(activeView);
     el('news-factor-date').onchange = event => {selected.factor = event.target.value; fetchFactors();};
     for (const [id,key] of [['news-date','date'],['news-station','station'],['news-model','model']]) {
       el(id).onchange = event => {selected[key]=event.target.value;revealed=false;fetchReplay();};
@@ -88,11 +93,13 @@
     fetchFactors();
     fetchReplay();
   }
-  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  getJSON('/api/news/catalog').then(data => {
-    catalogData=data;
-    render();
-    if (new URLSearchParams(location.search).get('page') === 'news') showPage('news');
-  }).catch(error => {panel.textContent=error.message;});
-  nav.textContent=tr('新闻因子','News factors');
+  window.renderJunNews = async (body, context, current) => {
+    activeCurrent = current;
+    requestVersion++;
+    factorVersion++;
+    revealed = false;
+    body.append(panel);
+    if (!catalogData) catalogData = await getJSON('/api/news/catalog');
+    if (current()) render();
+  };
 })();
