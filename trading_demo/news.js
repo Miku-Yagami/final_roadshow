@@ -8,7 +8,8 @@
   let requestVersion = 0;
   let factorVersion = 0;
   let revealed = false;
-  const selected = {date: '2026-09-17', station: '东莞则徐站', model: 'har_weather', factor: '2025-08-08'};
+  let factorRecord;
+  const selected = {date: '2026-09-17', station: '东莞则徐站', model: 'har_weather', factor: '2025-08-08', domain: 'crude_oil', channel: 'price_outlook'};
   const el = id => document.getElementById(id);
   const zh = () => document.documentElement.lang.startsWith('zh');
   const tr = (cn, en) => zh() ? cn : en;
@@ -17,6 +18,35 @@
   const domains = {electricity:'电力',thermal_coal:'动力煤',natural_gas:'天然气',crude_oil:'原油',primary_aluminium:'电解铝',steel:'钢材'};
   const channels = {price_outlook:'价格预期',demand_outlook:'需求预期',supply_tightness:'供应松紧',policy_uncertainty:'政策不确定性',supply_disruption_risk:'供应中断风险',market_disagreement:'观点分歧',buyer_participation:'买方意愿'};
   const options = (values, chosen) => values.map(value => `<option value="${safe(value)}" ${value === chosen ? 'selected' : ''}>${safe(value)}</option>`).join('');
+
+  function displayFactor() {
+    if (!factorRecord || !activeCurrent()) return;
+    const record = factorRecord;
+    const key = selected.domain + '.' + selected.channel;
+    const value = record.fields[key];
+    const label = (group, name) => zh() ? group[name] || name : name.replaceAll('_',' ');
+    const observed = Object.values(record.fields).filter(v => v !== null).length;
+    el('news-factor-summary').textContent = `${record.target_date} · ${tr('六领域 × 七通道','Six domains × seven channels')} · ${observed}/42 ${tr('项有评分','scored fields')}`;
+    const rows = Object.entries(record.fields).filter(([field]) => field.startsWith(selected.domain + '.')).map(([field, score]) => {
+      const channel = field.split('.')[1];
+      return `<tr${field === key ? ' style="background:#f3ead7;font-weight:bold"' : ''}><td>${safe(label(channels,channel))}</td><td>${score === null ? '—' : number(score)}</td></tr>`;
+    }).join('');
+    el('news-fields').innerHTML = `<div class="tablewrap"><table><thead><tr><th>${tr('通道','Channel')}</th><th>${tr('评分','Score')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const missing = record.evidence.missing_reasons?.[key];
+    const absent = tr('该日该信号没有合格评分。','This signal has no eligible score on this date.');
+    el('news-source').innerHTML = `<h3>${safe(label(domains,selected.domain))} / ${safe(label(channels,selected.channel))}</h3><div style="font-size:36px;font-weight:bold;color:#a27c2c">${value === null ? '—' : number(value)}</div><p>${value === null ? absent : tr('归一化语义评分，无量纲','Normalized semantic score, unitless')}</p>`;
+    const oil = record.oil_case;
+    if (oil && key === 'crude_oil.price_outlook') {
+      const source = oil['原文来源'];
+      const url = /^https?:\/\//.test(source['原文链接']) ? source['原文链接'] : '';
+      el('news-source').innerHTML += `<blockquote>${safe(oil['原句'])}</blockquote><p>${tr('等级 −1 × 权重 1 ÷ 2 = −0.50','Grade −1 × weight 1 ÷ 2 = −0.50')}</p><details><summary>${tr('展开原文及时间依据','Source and time evidence')}</summary><p>${safe(source['标题'])}</p><p>${tr('研报署期','Report date')} ${safe(source['署期'])}</p><p>${tr('存档副本时间','Archived copy timestamp')} ${safe(source['现存版本可证时间'])}</p><p>${tr('历史版本未经验证，日度值使用回放时间约定。','Historical source availability is unverified; the daily value follows the replay timing convention.')}</p>${url ? `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${tr('打开原文','Open report')}</a>` : ''}</details>`;
+    } else {
+      const count = (record.evidence.member_version_ids || []).length;
+      el('news-source').innerHTML += `<p>${tr('当日证据索引包含','The dated evidence index contains')} ${count} ${tr('个文档版本','document versions')} · ${tr('该领域和通道的原文段落尚未随包提供。','The handoff does not include a passage for this selected field.')}</p>`;
+    }
+    const metadata = [record.metadata.factor_date, record.metadata.assumed_available_at].filter(Boolean).map(safe).join(' · ');
+    el('news-source').innerHTML += `<details><summary>${tr('查看日期与证据索引','Date and evidence index')}</summary><p>${metadata}</p>${missing ? `<p>${safe(missing)}</p>` : ''}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${safe(JSON.stringify(record.evidence.member_version_ids || [],null,2))}</pre></details>`;
+  }
 
   function renderReplay(record) {
     const rows = [[tr('无文本基线','Without text'), record.baseline], [tr('加入文本','With text'), record.text]];
@@ -45,25 +75,14 @@
 
   async function fetchFactors() {
     const version = ++factorVersion;
+    factorRecord = null;
     el('news-fields').innerHTML = '';
     el('news-source').innerHTML = '';
     try {
       const record = await getJSON('/api/news/factors?date=' + selected.factor);
       if (version !== factorVersion || !activeCurrent()) return;
-      const rows = Object.entries(record.fields).map(([key,value]) => {
-        const [domain,channel] = key.split('.');
-        return `<tr><td>${safe(zh() ? domains[domain] || domain : domain.replaceAll('_',' '))}</td><td>${safe(zh() ? channels[channel] || channel : channel.replaceAll('_',' '))}</td><td>${value === null ? '—' : number(value)}</td></tr>`;
-      }).join('');
-      el('news-fields').innerHTML = `<div class="tablewrap" style="max-height:340px;overflow:auto"><table><thead><tr><th>${tr('领域','Domain')}</th><th>${tr('通道','Channel')}</th><th>${tr('评分','Score')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-      const oil = record.oil_case;
-      if (oil) {
-        const source = oil['原文来源'];
-        const url = /^https?:\/\//.test(source['原文链接']) ? source['原文链接'] : '';
-        el('news-source').innerHTML = `<h3>${tr('原油价格预期','Crude-oil price outlook')} −0.50</h3><blockquote>${safe(oil['原句'])}</blockquote><p>${tr('等级 −1 × 权重 1 ÷ 2 = −0.50','Grade −1 × weight 1 ÷ 2 = −0.50')}</p><p>${tr('研报署期','Report date')} ${safe(source['署期'])}</p><details><summary>${tr('展开原文及时间依据','Source and time evidence')}</summary><p>${safe(source['标题'])}</p><p>${tr('存档副本时间','Archived copy timestamp')} ${safe(source['现存版本可证时间'])}</p><p>${tr('历史版本未经验证，日度值使用回放时间约定。','Historical source availability is unverified; the daily value follows the replay timing convention.')}</p>${url ? `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${tr('打开原文','Open source report')}</a>` : ''}</details>`;
-      } else {
-        const evidence = record.evidence;
-        el('news-source').innerHTML = `<h3>${tr('该日证据索引','Dated evidence index')}</h3><p>${tr('贡献文档版本数','Contributing document versions')} ${(evidence.member_version_ids || []).length}</p><details><summary>${tr('展开索引','Inspect evidence index')}</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${safe(JSON.stringify(evidence,null,2))}</pre></details>`;
-      }
+      factorRecord = record;
+      displayFactor();
     } catch (error) {
       if (version === factorVersion && activeCurrent()) el('news-source').textContent = error.message;
     }
@@ -72,7 +91,7 @@
   function render() {
     if (!catalogData || !panel.isConnected || !activeCurrent()) return;
     panel.innerHTML = `<div class="cases" style="margin-bottom:20px"><button class="secondary" id="jun-source-tab">${tr('语义评分与原文','Scores and source evidence')}</button><button class="secondary" id="jun-replay-tab">${tr('波动预测与复盘','Volatility forecast review')}</button></div>
-      <div class="grid" style="grid-template-columns:1fr"><div class="box"><h2>${tr('语义因子与原文','Semantic factors and source evidence')}</h2><label>${tr('因子目标日','Factor target date')} <select id="news-factor-date">${options(catalogData.factor_dates,selected.factor)}</select></label><div id="news-source" style="margin:22px 0"></div><div id="news-fields"></div><p>${tr('0表示已观测评分，—表示该字段缺少合格证据。','Zero is an observed score; — means no eligible evidence for the field.')}</p></div>
+      <div class="grid" style="grid-template-columns:1fr"><div class="box"><h2>${tr('语义因子与原文','Semantic factors and source evidence')}</h2><p>${tr('2025年日度语义档案，可切换365个目标日、六个领域和七个通道。','2025 daily semantic archive: 365 target dates, six domains and seven channels.')}</p><div class="controls"><label>${tr('因子目标日','Factor target date')}<select id="news-factor-date">${options(catalogData.factor_dates,selected.factor)}</select></label><label>${tr('领域','Domain')}<select id="news-domain">${Object.keys(domains).map(key=>`<option value="${key}" ${key===selected.domain?'selected':''}>${safe(zh()?domains[key]:key.replaceAll('_',' '))}</option>`).join('')}</select></label><label>${tr('通道','Channel')}<select id="news-channel">${Object.keys(channels).map(key=>`<option value="${key}" ${key===selected.channel?'selected':''}>${safe(zh()?channels[key]:key.replaceAll('_',' '))}</option>`).join('')}</select></label></div><p id="news-factor-summary"></p><div id="news-source" style="margin:22px 0"></div><div id="news-fields"></div><p>${tr('0表示已观测评分，—表示该字段缺少合格证据。','Zero is an observed score; — means no eligible evidence for the field.')}</p></div>
       <div class="box"><h2>${tr('波动预测复盘','Volatility forecast review')}</h2><div class="controls"><label>${tr('交割日','Delivery date')}<select id="news-date">${options(catalogData.dates,selected.date)}</select></label><label>${tr('物理站','Station')}<select id="news-station">${options(catalogData.stations,selected.station)}</select></label><label>${tr('模型设置','Model setting')}<select id="news-model">${options(catalogData.models,selected.model)}</select></label></div><p id="news-cutoff"></p><div id="news-chart"></div><button id="news-reveal" class="primary">${tr('揭示实测波动','Reveal observed volatility')}</button><div id="news-errors" aria-live="polite"></div><p>${tr('历史日内波动预测与实测记录，单位为元/MWh。','Reads frozen forecasts and observed records from Jun’s handoff. This view measures intraday volatility in CNY/MWh.')}</p></div></div>`;
     const boxes = panel.querySelectorAll('.grid > .box');
     function selectView(view) {
@@ -86,6 +105,8 @@
     el('jun-replay-tab').onclick = () => selectView('replay');
     selectView(activeView);
     el('news-factor-date').onchange = event => {selected.factor = event.target.value; fetchFactors();};
+    el('news-domain').onchange = event => {selected.domain = event.target.value; displayFactor();};
+    el('news-channel').onchange = event => {selected.channel = event.target.value; displayFactor();};
     for (const [id,key] of [['news-date','date'],['news-station','station'],['news-model','model']]) {
       el(id).onchange = event => {selected[key]=event.target.value;revealed=false;fetchReplay();};
     }
