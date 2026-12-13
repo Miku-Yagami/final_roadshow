@@ -10,7 +10,7 @@
   let revealed = false;
   const selected = {date: '2026-09-17', station: '东莞则徐站', model: 'har_weather', factor: '2025-08-08'};
   const el = id => document.getElementById(id);
-  const zh = () => document.documentElement.lang === 'zh';
+  const zh = () => document.documentElement.lang.startsWith('zh');
   const tr = (cn, en) => zh() ? cn : en;
   const safe = value => escapeHtml(value);
   const number = value => Number(value).toLocaleString(zh() ? 'zh-CN' : 'en-US', {maximumFractionDigits: 2});
@@ -22,7 +22,7 @@
     const rows = [[tr('无文本基线','Without text'), record.baseline], [tr('加入文本','With text'), record.text]];
     if (record.revealed) rows.push([tr('实测波动','Observed volatility'), record.actual]);
     const maximum = Math.max(...rows.map(row => row[1]), 1);
-    el('news-chart').innerHTML = rows.map(([label,value]) => `<div style="margin:22px 0"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${label}</b><b>${number(value)} ${tr('元/MWh','CNY/MWh')}</b></div><div style="height:24px;background:#e3e8e0"><div style="width:${100*value/maximum}%;height:100%;background:${label === tr('实测波动','Observed volatility') ? '#a27c2c' : '#173d32'}"></div></div></div>`).join('');
+    el('news-chart').innerHTML = rows.map(([label,value]) => `<div style="margin:22px 0"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${label}</b><b>${number(value)} ${tr('元/MWh','CNY/MWh')}</b></div><div style="height:24px;background:#f1efeb"><div style="width:${100*value/maximum}%;height:100%;background:${label === tr('实测波动','Observed volatility') ? '#a27c2c' : '#2c4053'}"></div></div></div>`).join('');
     el('news-cutoff').textContent = `${record.city} / ${record.station} · ${record.date} · ${tr('信息截点','Input cutoff')} ${record.cutoff}`;
     el('news-errors').innerHTML = record.revealed ? `<h3>${tr('绝对预测误差','Absolute forecast error')}</h3><p>${tr('基线','Baseline')} ${number(record.baseline_error)} / ${tr('加入文本','With text')} ${number(record.text_error)} ${tr('元/MWh','CNY/MWh')}</p><p>${record.text_error <= record.baseline_error ? tr('误差减少','Error reduced by') : tr('误差增加','Error increased by')} ${number(Math.abs(record.baseline_error-record.text_error))} ${tr('元/MWh','CNY/MWh')}</p>` : '';
     el('news-reveal').disabled = record.revealed;
@@ -73,7 +73,7 @@
     if (!catalogData || !panel.isConnected || !activeCurrent()) return;
     panel.innerHTML = `<div class="cases" style="margin-bottom:20px"><button class="secondary" id="jun-source-tab">${tr('语义评分与原文','Scores and source evidence')}</button><button class="secondary" id="jun-replay-tab">${tr('波动预测与复盘','Volatility forecast review')}</button></div>
       <div class="grid" style="grid-template-columns:1fr"><div class="box"><h2>${tr('语义因子与原文','Semantic factors and source evidence')}</h2><label>${tr('因子目标日','Factor target date')} <select id="news-factor-date">${options(catalogData.factor_dates,selected.factor)}</select></label><div id="news-source" style="margin:22px 0"></div><div id="news-fields"></div><p>${tr('0表示已观测评分，—表示该字段缺少合格证据。','Zero is an observed score; — means no eligible evidence for the field.')}</p></div>
-      <div class="box"><h2>${tr('波动预测复盘','Volatility forecast review')}</h2><div class="controls"><label>${tr('交割日','Delivery date')}<select id="news-date">${options(catalogData.dates,selected.date)}</select></label><label>${tr('物理站','Station')}<select id="news-station">${options(catalogData.stations,selected.station)}</select></label><label>${tr('模型设置','Model setting')}<select id="news-model">${options(catalogData.models,selected.model)}</select></label></div><p id="news-cutoff"></p><div id="news-chart"></div><button id="news-reveal" class="primary">${tr('揭示实测波动','Reveal observed volatility')}</button><div id="news-errors" aria-live="polite"></div><p>${tr('读取Jun交付包中的封存预测与实测记录。此处展示日内波动，单位元/MWh。','Reads frozen forecasts and observed records from Jun’s handoff. This view measures intraday volatility in CNY/MWh.')}</p></div></div>`;
+      <div class="box"><h2>${tr('波动预测复盘','Volatility forecast review')}</h2><div class="controls"><label>${tr('交割日','Delivery date')}<select id="news-date">${options(catalogData.dates,selected.date)}</select></label><label>${tr('物理站','Station')}<select id="news-station">${options(catalogData.stations,selected.station)}</select></label><label>${tr('模型设置','Model setting')}<select id="news-model">${options(catalogData.models,selected.model)}</select></label></div><p id="news-cutoff"></p><div id="news-chart"></div><button id="news-reveal" class="primary">${tr('揭示实测波动','Reveal observed volatility')}</button><div id="news-errors" aria-live="polite"></div><p>${tr('历史日内波动预测与实测记录，单位为元/MWh。','Reads frozen forecasts and observed records from Jun’s handoff. This view measures intraday volatility in CNY/MWh.')}</p></div></div>`;
     const boxes = panel.querySelectorAll('.grid > .box');
     function selectView(view) {
       activeView = view;

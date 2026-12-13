@@ -1,12 +1,6 @@
 const $ = id => document.getElementById(id);
 const state = {lang:'en', dates:[], decision:null, context:null, factors:null, requestId:0};
-const words = {
-  en:{brand:'Guangdong Electricity Purchasing Desk',navDesk:'Purchase decision',navEvidence:'Market evidence',navMcp:'MCP interface',live:'LIVE DECISION DESK',deskTitle:'Plan a week of electricity purchases',date:'Decision date',demand:'Daily demand · MWh',risk:'Risk preference',penalty:'Deviation charge · ¥/MWh',run:'Calculate plan',caseEvidence:'Oil evidence · Sep 15',caseChange:'After delivery · Mar 6',caseAlert:'Risk alert · Apr 14',meanForecast:'Next-day day-ahead price',avgRatio:'Seven-day average advance purchase',avgCost:'Seven-day daily average expected cost',sevenForecast:'Seven-day price forecast',daPoint:'Day-ahead forecast',band:'80% interval',rtPoint:'Estimated real-time price',plan:"Tomorrow's purchasing plan",planMeaning:'The advance share is bought day ahead. The remainder is exposed to real-time settlement.',boundary:'The buyer reviews and executes the trade. The desk does not submit orders.',weeklyPlan:'Seven-day purchase schedule',delivery:'Delivery',daPrice:'Day-ahead ¥/MWh',rtPrice:'Real-time estimate ¥/MWh',advance:'Advance share',expectedCost:'Expected cost ¥',downside:'CVaR-95 ¥',sourceTitle:'MARKET INTELLIGENCE',evidenceTitle:'Explore the market evidence',teamInputs:'Team inputs for this date',selected:'Selected market signals',sources:'Source records',replay:'Independent next-day comparison',replayNote:"Lutao's screening replay is a separate next-day experiment. It does not replace the published seven-day forecast above.",showAfter:'Show after-delivery review',mcpTitle:'One result, two ways to read it',mcpIntro:'The dashboard serves people. The interface serves enterprise software.',readOnly:'Read-only result interface',mcpNote:'The server reads published forecasts and available evidence, then runs the cost calculation for the selected date and inputs. It does not refresh market feeds when the page opens.',permissions:'Company-controlled execution',privacy:'A company can read the forecast and purchasing plan through the interface while keeping its own trading system and private records separate.',execution:"People approve and place orders in the company's system. This project does not place trades.",mcpBoundary:'The HTTP demo exposes the same read-only contract. MCP tooling can wrap these calls for approved clients.',balanced:'Balanced',conservative:'Conservative',aggressive:'Cost focused',loading:'Calculating forecast and plan…',ready:'Plan calculated from the selected date and inputs.',notAvailable:'No screening replay for this decision date.',noAfter:'No after-delivery result for this date.',cutoff:'Decision cutoff',eligible:'eligible signals',selectedCount:'selected',score:'score',dayAhead:'Day-ahead',realTime:'Real-time',ahead:'day-ahead',spot:'real-time',replayA:'Original forecast',replayD:'With selected signals',actual:'Actual day-ahead',errorA:'Original absolute error',errorD:'Selected absolute error',saving:'Simulated saving',published:'Published forecast',evaluated:'Evaluation date',noSources:'No source records for this date.',noSignals:'No selected signal for this date.'},
-  zh:{brand:'广东市场购电决策台',navDesk:'采购决策',navEvidence:'市场依据',navMcp:'MCP 接口',live:'实时决策台',deskTitle:'制定未来七天购电方案',date:'决策日',demand:'每日用电量 · MWh',risk:'风险偏好',penalty:'偏差费用 · 元/MWh',run:'计算方案',caseEvidence:'原油证据 · 9月15日',caseChange:'交割后复盘 · 3月6日',caseAlert:'风险预警 · 4月14日',meanForecast:'次日日前预测价',avgRatio:'七日平均提前采购比例',avgCost:'七日平均每日预期成本',sevenForecast:'七日电价预测',daPoint:'日前预测价',band:'80% 区间',rtPoint:'实时价格估计',plan:'次日采购方案',planMeaning:'提前采购部分按日前价格购买，其余部分暴露于实时结算价格。',boundary:'采购人员审核并执行交易；本页面不提交订单。',weeklyPlan:'七日采购计划',delivery:'交割日',daPrice:'日前价格 元/MWh',rtPrice:'实时估价 元/MWh',advance:'提前采购比例',expectedCost:'预期成本 元',downside:'CVaR-95 元',sourceTitle:'市场信息',evidenceTitle:'市场依据与决策复盘',teamInputs:'该日期的团队输入',selected:'入选市场信号',sources:'原始来源',replay:'独立次日对照实验',replayNote:'Lutao 的筛选回放是独立的次日实验，不替代上页正式七天预测。',showAfter:'查看交割后复盘',mcpTitle:'同一结果，两种读取方式',mcpIntro:'页面供人使用，接口供企业软件读取。',readOnly:'只读结果接口',mcpNote:'服务器读取已发布预测和可用证据，并根据所选日期与参数计算成本；打开页面不会刷新市场数据。',permissions:'企业掌控交易执行',privacy:'企业可通过接口读取预测和采购方案，同时将自身交易系统和内部数据分开保存。',execution:'人员在企业系统中批准和下单，本项目不执行交易。',mcpBoundary:'HTTP 演示提供相同的只读数据规约；获批的客户端可通过 MCP 工具封装调用。',balanced:'均衡',conservative:'保守',aggressive:'偏重成本',loading:'正在计算预测与方案…',ready:'已按所选决策日和参数计算。',notAvailable:'该决策日没有筛选回放。',noAfter:'该日期暂无交割后结果。',cutoff:'决策截止',eligible:'个合格信号',selectedCount:'个入选',score:'评分',dayAhead:'日前',realTime:'实时',ahead:'日前采购',spot:'实时结算',replayA:'原预测',replayD:'加入筛选信号',actual:'实际日前价格',errorA:'原预测绝对误差',errorD:'筛选后绝对误差',saving:'模拟节省',published:'已发布预测',evaluated:'评估日期',noSources:'该日期没有来源记录。',noSignals:'该日期没有入选信号。'}
-};
-Object.assign(words.en, {rankingTitle:'Which market signals deserve attention?',evidenceDetail:'Inspect a selected commodity',replay:'Next-day forecast comparison · CNY/MWh'});
-Object.assign(words.zh, {live:'历史市场回放',rankingTitle:'当天优先看哪些商品？',evidenceDetail:'核查入选商品',replay:'次日预测对照 · 元/MWh'});
-const t = key => words[state.lang][key] || key;
+const t = key => localText(...copy[key]);
 const num = (x,d=1) => Number(x).toLocaleString(state.lang==='zh'?'zh-CN':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const escapeHtml = x => String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function getJSON(path) {
@@ -16,46 +10,455 @@ async function getJSON(path) {
   if (!response.ok) throw Error(data.error || response.statusText);
   return data;
 }
-function setLanguage(lang){state.lang=lang;document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});$('language').textContent=lang==='en'?'中文':'English';$('risk').options[0].text=t('balanced');$('risk').options[1].text=t('conservative');$('risk').options[2].text=t('aggressive');renderDecision();renderContext()}
-function showPage(page){if(page!=='evidence'){stopRanking();invalidateExplorer();}document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id===page));document.querySelectorAll('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===page));if(page==='evidence'&&state.context&&$('evidence').getAttribute('aria-busy')!=='true')renderExplorer(false);}
-function linePath(vals,min,max,w,h,x0=45,y0=18){return vals.map((v,i)=>`${i?'L':'M'}${x0+(w-80)*i/Math.max(1,vals.length-1)},${y0+(h-54)*(max-v)/(max-min)}`).join(' ')}
-function drawChart(rows){const w=760,h=280,all=rows.flatMap(x=>[x.pred_da_p10,x.pred_da_p90,x.pred_rt_p50]),min=Math.floor(Math.min(...all)/25)*25,max=Math.ceil(Math.max(...all)/25)*25+1;const x=i=>45+(w-80)*i/6,y=v=>18+(h-54)*(max-v)/(max-min);const upper=rows.map((r,i)=>`${i?'L':'M'}${x(i)},${y(r.pred_da_p90)}`).join(' '),lower=rows.map((r,i)=>`L${x(6-i)},${y(rows[6-i].pred_da_p10)}`).join(' ');let grid='';for(let k=0;k<4;k++){let val=min+(max-min)*k/3,yy=y(val);grid+=`<line x1="45" y1="${yy}" x2="725" y2="${yy}" stroke="#e1e7e0"/><text x="37" y="${yy+4}" text-anchor="end" fill="#53635c" font-size="13">${Math.round(val)}</text>`}rows.forEach((r,i)=>grid+=`<text x="${x(i)}" y="270" text-anchor="middle" fill="#53635c" font-size="13">${r.target_date.slice(5)}</text>`);$('forecast-chart').innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" width="100%" height="100%" role="img" aria-label="Seven-day forecast and 80 percent interval">${grid}<path d="${upper} ${lower} Z" fill="#ead9ad" opacity=".65"/><path d="${linePath(rows.map(r=>r.pred_da_p50),min,max,w,h)}" fill="none" stroke="#173d32" stroke-width="3"/><path d="${linePath(rows.map(r=>r.pred_rt_p50),min,max,w,h)}" fill="none" stroke="#7b9a8b" stroke-width="2.5" stroke-dasharray="7 5"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.pred_da_p50)}" r="4" fill="#173d32"/>`).join('')}</svg>`}
-function renderDecision(){const result=state.decision;if(!result)return;const rows=result.daily_schedule;const avg=(key)=>rows.reduce((s,r)=>s+Number(r[key]),0)/rows.length;const first=rows[0],demand=Number(result.demand_mwh_per_day),ratio=Number(first.recommended_da_ratio);$('next-price').textContent=num(first.pred_da_p50);$('avg-ratio').textContent=num(avg('recommended_da_ratio')*100,0);$('avg-cost').textContent=num(avg('recommended_expected_cost'),0);$('tomorrow-ratio').textContent=num(ratio*100,0)+'%';$('ratio-bar').firstElementChild.style.width=(ratio*100)+'%';$('ahead-volume').textContent=`${t('ahead')}: ${num(demand*ratio,0)} MWh`;$('spot-volume').textContent=`${t('spot')}: ${num(demand*(1-ratio),0)} MWh`;$('schedule').innerHTML=rows.map(r=>`<tr><td>${escapeHtml(r.target_date)}</td><td>${num(r.pred_da_p50)}</td><td>${num(r.pred_rt_p50)}</td><td>${num(r.recommended_da_ratio*100,0)}%</td><td>${num(r.recommended_expected_cost,0)}</td><td>${num(r.recommended_cvar_95,0)}</td></tr>`).join('');drawChart(rows);$('status').textContent=t('ready');$('update-meta').textContent=`${result.run_kind==='published_week'?t('published'):t('evaluated')} · ${result.origin_date} · ${result.date_range}`}
-async function run() {
-  const origin = $('origin').value;
-  const requestId = ++state.requestId;
-  const params = new URLSearchParams({
-    origin, demand: $('demand').value, risk: $('risk').value, penalty: $('penalty').value
-  });
-  invalidateExplorer();
-  stopRanking();
-  $('evidence').classList.remove('request-failed');
-  $('run').disabled = true;
-  $('market-date').value = origin;
-  $('evidence').setAttribute('aria-busy','true');
-  $('evidence-date').textContent = origin + ' · ' + t('loading');
-  $('status').textContent = t('loading');
-  try {
-    const [decision,context,factors] = await Promise.all([
-      getJSON('/api/decision?' + params),
-      getJSON('/api/context?origin=' + encodeURIComponent(origin)),
-      getJSON('/api/factors?origin=' + encodeURIComponent(origin))
-    ]);
-    if (requestId !== state.requestId) return;
-    Object.assign(state,{decision,context,factors});
-    renderDecision();
-    renderContext();
-    $('evidence').removeAttribute('aria-busy');
-  } catch (error) {
-    if (requestId !== state.requestId) return;
-    $('status').textContent = error.message;
-    $('evidence-date').textContent = origin + ' · ' + error.message;
-    $('evidence').setAttribute('aria-busy','false');
-    $('evidence').classList.add('request-failed');
-  } finally {
-    if (requestId === state.requestId) $('run').disabled = false;
+
+const copy = {
+  navEvidence:['Market evidence','市场依据'],live:['Historical replay','历史市场回放'],
+  date:['Decision date','决策日'],delivery:['Delivery date','交割日'],
+  avgRatio:['Average day-ahead share','平均提前采购比例'],avgCost:['Daily average cost','日均预期成本'],
+  sevenForecast:['Seven-day price forecast','七日电价预测'],
+  daPrice:['Day-ahead (¥/MWh)','日前预测价（元/MWh）'],rtPrice:['Real-time estimate (¥/MWh)','实时估价（元/MWh）'],
+  downside:['CVaR 95 (¥)','高成本情景均值（元）'],
+  replayNote:['This next-day comparison is separate from the seven-day purchase plan.','此处是独立的次日预测实验。采购方案仍使用原七日预测。'],
+  readOnly:['Read-only access','只读查询'], permissions:['Order approval','交易审批'],
+  privacy:['A company can read forecasts and plans without sharing private transaction records.','企业可以查询预测和方案，内部成交记录留在自己的系统中。'],
+  execution:['Buyers approve and place orders in their own system. This desk cannot submit orders.','采购员在企业系统中审批和下单。工作台不提交交易。'],
+  balanced:['Balanced','均衡'],aggressive:['Cost focused','偏重成本'],conservative:['Conservative','保守'],
+  loading:['Calculating the plan…','正在计算方案…'],ahead:['Day-ahead','日前采购'],spot:['Real-time','实时结算'],
+  noSources:['No dated sources available.','当天没有可核查的来源。'],noSignals:['No markets selected.','当天没有入选的商品。'],
+  undo:['Restore inputs','恢复上次参数'],
+  home:['Overview','概览'], review:['Delivery review','交割复盘'], enter:['Open desk','进入工作台'],
+  brand:['Guangdong Power Desk','广东购电决策台'], navDesk:['Purchase plan','采购方案'],
+  projectLead:['AI & Data-Driven','人工智能与数据驱动的'],
+  projectFocus:['Financial Derivatives Pricing,','金融衍生品定价、'],
+  projectScope:[' Visualization and Risk Management Platform','可视化与风险管理平台'],
+  projectDesk:['A Guangdong Electricity Purchasing Decision Desk','广东市场购电决策工作台'],
+  tour:['Guided demo','跟随案例演示'], planOwn:['Build a plan','自主测算'], simulation:['Bill simulation','账单模拟'],
+  days:['Seven-day forecast','七日预测'], markets:['25 commodity markets','25 种商品行情'],
+  exploreCases:['Explore cases','探索案例'],history:['Guangdong market archive','广东电力市场历史回放'],
+  caseTitle:['Historical purchasing scenarios','购电决策案例'],
+  deskTitle:['Seven-day purchase plan','七日采购方案'], changeCase:['Browse cases','切换案例'],
+  weeklyPlan:['View schedule ↓','逐日明细 ↓'],schedule:['Daily schedule','逐日采购明细'],
+  estimate:['Simulation','模拟'],expectedCost:['Expected bill (¥)','预计账单（元）'],
+  advance:['Day-ahead share','提前采购比例'],tail:['High-cost average','高成本情景均值'],
+  tailHelp:['Average bill in the most expensive 5% of scenarios (CVaR 95). It is not a spending cap.','取模拟中账单最高的 5% 情景求平均，即 CVaR 95。实际账单可能更高。'],
+  seeEvidence:['Inspect market evidence','查看市场依据'],backPlan:['Back to plan','返回方案'],
+  evidenceTitle:['Market evidence','市场依据'],retry:['Retry','重试'],exit:['Exit demo','退出演示'],
+  boundary:['Simulated estimates based on archived forecasts. Buyers review the plan and execute orders separately.','按历史预测与所填参数模拟。采购员审核方案后，在企业系统中执行交易。'],
+  dirty:['Inputs changed. Recalculate to see the updated plan.','参数已修改，请重新计算方案。'],
+  pending:['Loading the archive…','正在读取历史案例…'],
+  noReview:['No settled comparison is available for this date.','该日期暂无交割对照记录。'],
+  run:['Calculate plan','计算方案'],
+  pause:['Pause animation','暂停动画'], play:['Resume animation','播放动画'],
+  mcpIntro:['Use the dashboard or request the same results from enterprise software.','采购员在工作台上看方案，企业软件也可以直接读取同一份结果。'],
+  mcpTitle:['Connect to the purchasing desk','对接企业系统'],
+  navMcp:['Integration','系统接入'],
+  mcpNote:['The demo exposes read-only HTTP endpoints. An MCP client can request the same data through the local MCP service.','以下为只读 HTTP 接口。企业也可通过本地 MCP 服务查询相同数据。'],
+  daPoint:['Day-ahead price','日前预测价'],rtPoint:['Real-time estimate','实时估价'],
+  risk:['Risk preference','风险偏好'],penalty:['Deviation fee (¥/MWh)','偏差费率（元/MWh）'],
+  demand:['Daily demand (MWh)','每日用电量（MWh）'],band:['80% interval','80% 预测区间']
+};
+const examples = [
+  {date:'2026-09-15',topic:'sources',title:['Which markets should I follow?','25 种行情，先看哪些？'],
+    intro:['See why crude oil made the shortlist and trace its source.','从原油的评分出发，核对行情和当时能看到的来源。']},
+  {date:'2026-04-14',topic:'risk',title:['When does a price alert trigger?','什么情况下要警惕高电价？'],
+    intro:['Compare the alert thresholds with 60 similar days.','用 60 个历史相似日，判断高电价和大价差风险。']},
+  {date:'2026-03-06',topic:'procurement',title:['Did the buying plan change?','筛选改变了采购比例吗？'],
+    intro:['Compare the simulated bills after delivery.','回到交割日，核对两套方案的申报比例与模拟费用。']}
+];
+const steps = [
+  ['desk',null,['Check demand and calculate the plan','确认用电量与七日预算'],['See shortlist','查看筛选']],
+  ['evidence','ranking',['How 25 markets became three','从 25 种商品中选出 3 种'],['Verify oil quote','核对原油']],
+  ['evidence','sources',['Check the oil quote and its date','核对报价与信息时点'],['Compare forecasts','对照预测']],
+  ['evidence','forecast',['Compare the two next-day estimates','比较筛选前后的次日预测'],['Reveal actual price','揭示交割实价']],
+  ['review','accuracy',['Check the forecast against delivery','用交割实价核对预测误差'],['Check bill','查看账单']],
+  ['review','procurement',['Did the purchase or bill change?','检查采购比例和账单变化'],['Finish','完成演示']]
+];
+Object.assign(state,{page:'home',day:0,step:-1,example:0,busy:false,dirty:false,error:null});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const money = val => '¥'+num(val,2);
+const dateLabel = s => localText(new Date(s+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+  Number(s.slice(5,7))+'月'+Number(s.slice(8))+'日');
+function updateCopy() {
+  document.documentElement.lang=state.lang==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-i18n]').forEach(n=>n.textContent=t(n.dataset.i18n));
+  $('language').textContent=localText('中文','EN');
+  for (const op of $('risk').options) op.textContent=t(op.value);
+  $('motion').title=$('motion').ariaLabel=t($('motion').ariaPressed==='true'?'play':'pause');
+}
+function updateNav() {
+  for(const btn of document.querySelectorAll('.nav')){
+    if(btn.dataset.page===state.page)btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+  }
+  $('evidence-title').textContent=t(state.page==='review'?'review':'evidenceTitle');
+  const here=state.page==='review'?'evidence':state.page;
+  for(const page of document.querySelectorAll('main > .page')) page.classList.toggle('active',page.id===here);
+  document.body.dataset.page=state.page;
+  document.title=state.page==='home'
+    ? t('projectLead')+localText(' ','')+t('projectFocus')+t('projectScope')
+    : t({desk:'navDesk',mcp:'navMcp',evidence:'navEvidence',review:'review'}[state.page])+' · '+t('brand');
+}
+function writeRoute(push=false) {
+  const url=new URL(location.href),q=url.searchParams;
+  q.set('lang',state.lang);
+  q.set('page',state.page);
+  const origin=$('origin').value;
+  if(origin)q.set('origin',origin);
+  if(['review','evidence'].includes(state.page)) q.set('topic',explorer.planned||explorer.active);
+  else q.delete('topic');
+  if(q.get('topic')==='sources' && (state.plannedSymbol||screeningView.symbol))
+    q.set('symbol',state.plannedSymbol||screeningView.symbol);
+  else q.delete('symbol');
+  if(state.step>=0)q.set('step',state.step); else q.delete('step');
+  if(state.decision && !state.dirty && !state.busy && !state.error){
+    q.set('demand',state.decision.demand_mwh_per_day);
+    q.set('risk',state.decision.risk_preference);
+    q.set('penalty',state.decision.penalty_rate_cny_per_mwh);
+  }
+  if(url.href!==location.href)history[push?'pushState':'replaceState'](null,'',url);
+}
+function focusTop(){
+  window.scrollTo(0,0);
+  document.querySelector('.page.active h1')?.focus({preventScroll:true});
+}
+function navigate(page,topic=null,{push=true,inTour=false}={}) {
+  if(!inTour)state.step=-1;
+  if(topic!=='sources')state.plannedSymbol=null;
+  if(!['home','desk','evidence','review','mcp'].includes(page))page='home';
+  if(!questions.has(topic))topic=page==='review'?'accuracy':'ranking';
+  if(page==='evidence'&&questions.get(topic).phase==='after')page='review';
+  if(page==='review'&&questions.get(topic).phase!=='after')topic='accuracy';
+  if(state.dirty&&['review','evidence'].includes(page)&&$('origin').value!==state.context?.origin_date){
+    navigate('desk');$('plan-inputs').reportValidity();return;
+  }
+  const previous=state.page;
+  state.page=page;
+  stopRanking(); invalidateExplorer();
+  if(page==='evidence'||page==='review') {
+    explorer.active=topic;
+    planExplorerTopic(topic);
+  } else planExplorerTopic(null);
+  updateNav();
+  if(page==='desk'&&state.decision&&!state.busy&&!state.dirty&&!state.error) renderDecision();
+  if((page==='evidence'||page==='review')&&state.context&&!state.busy&&!state.error)renderContext();
+  if(page==='home')buildCases();
+  if(page==='mcp')renderInterface();
+  if(previous!==page) showMotion(document.querySelector('.page.active'));
+  syncStatus(); writeRoute(push); focusTop();
+}
+function showMotion(el) {
+  if(el&&!reduced.matches)el.animate([{opacity:0.35,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+}
+function drawChart(rows) {
+  const w=660,h=225;
+  const values=rows.flatMap(r=>[r.pred_da_p10,r.pred_da_p90,r.pred_rt_p50,r.pred_da_p50]);
+  const lo=Math.floor(Math.min(...values)/10)*10,hi=Math.ceil(Math.max(...values)/10)*10+1;
+  const x=i=>55+i*(w-82)/6,y=v=>16+(hi-v)/(hi-lo)*(h-35);
+  const line=k=>rows.map((r,i)=>(i?'L':'M')+x(i)+','+y(r[k])).join(' ');
+  const band=line('pred_da_p90')+rows.map((_,i)=>'L'+x(6-i)+','+y(rows[6-i].pred_da_p10)).join(' ')+'Z';
+  const grid=Array.from({length:5},(_,i)=>lo+i*(hi-lo)/4).map(v=>
+    `<path d="M55 ${y(v)}H635" class="gridline"/><text x="41" y="${y(v)+5}" text-anchor="end">${Math.round(v)}</text>`).join('');
+  $('forecast-chart').innerHTML=`<svg viewBox="0 0 660 225" width="100%" role="img" aria-label="${t('sevenForecast')}">
+    <defs><linearGradient id="band-fill" x2="0" y2="1"><stop stop-color="#e4bf76" stop-opacity=".44"/><stop offset="1" stop-color="#efca83" stop-opacity=".08"/></linearGradient></defs>
+    ${grid}<path d="${band}" fill="url(#band-fill)"/><path d="${line('pred_rt_p50')}" class="curve rt"/>
+    <path d="${line('pred_da_p50')}" pathLength="1" class="curve da"/>
+    ${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.pred_da_p50)}" r="4"/>`).join('')}
+    <g id="cursor"><path d="M0 8V214"/><circle id="spot" r="6.5"/></g></svg>`;
+  $('day-ticks').replaceChildren(...rows.map((r,i)=>{
+    const button=textNode('button',r.target_date.slice(5).replace('-','/'));
+    button.onclick=()=>{
+      pickDay(i);
+      if(matchMedia('(max-width:860px)').matches)document.querySelector('.bill').scrollIntoView({block:'start'});
+    };
+    return button;
+  }));
+  $('forecast-chart').onclick=event=>{
+    const rect=$('forecast-chart').getBoundingClientRect();
+    pickDay(Math.max(0,Math.min(6,Math.round(((event.clientX-rect.left)*w/rect.width-55)*6/(w-82)))));
+  };
+  state.point=idx=>{ $('cursor').style.transform='translateX('+x(idx)+'px)';$('spot').style.transform='translateY('+y(rows[idx].pred_da_p50)+'px)';};
+}
+function pickDay(i) {
+  const {daily_schedule:rows,demand_mwh_per_day:demand}=state.decision;
+  const r=rows[i],ratio=r.recommended_da_ratio;
+  state.day=i;state.point(i);
+  $('delivery-day').textContent=dateLabel(r.target_date)+localText(' plan','采购方案');
+  $('cost').textContent=money(r.recommended_expected_cost);
+  $('tail').textContent=money(r.recommended_cvar_95);
+  $('tomorrow-ratio').textContent=num(100*ratio,0)+'%';
+  $('ratio-bar').firstElementChild.style.width=(100*ratio)+'%';
+  $('ahead-volume').textContent=t('ahead')+' '+num(demand*ratio,2)+' MWh';
+  $('spot-volume').textContent=t('spot')+' '+num(demand*(1-ratio),2)+' MWh';
+  $('day-quote').textContent=localText('Day-ahead ','日前 ')+num(r.pred_da_p50,2)+'  /  '+localText('Real-time ','实时 ')+num(r.pred_rt_p50,2)+'  ·  '+t('band')+' '+num(r.pred_da_p10,2)+' – '+num(r.pred_da_p90,2)+localText(' CNY/MWh',' 元/MWh');
+  Array.from($('day-ticks').children).forEach((node,k)=>node.setAttribute('aria-pressed',String(k===i)));
+  Array.from($('schedule').rows).forEach((node,k)=>node.classList.toggle('selected',k===i));
+  const previous=state.previous;
+  $('change-copy').parentElement.hidden=!previous;
+  if(previous){
+    const before=previous.daily_schedule[i].recommended_expected_cost;
+    const diff=r.recommended_expected_cost-before;
+    const change=(diff>0?'+':diff<0?'−':'')+money(Math.abs(diff));
+    $('change-copy').textContent=localText(
+      dateLabel(r.target_date)+' · Previous estimate '+money(before)+' → '+money(r.recommended_expected_cost)+' ('+change+')',
+      dateLabel(r.target_date)+'预计账单　上次 '+money(before)+' → 本次 '+money(r.recommended_expected_cost)+'（'+change+'）');
+  }
+  showMotion($('cost'));
+}
+function renderDecision() {
+  const res=state.decision,rows=res.daily_schedule;
+  const avg=key=>rows.reduce((total,r)=>total+r[key],0)/rows.length;
+  $('update-meta').textContent=t('live')+'　'+rows[0].target_date+' – '+rows.at(-1).target_date;
+  $('weekly-totals').textContent=t('avgCost')+' '+money(avg('recommended_expected_cost'))+'　'+t('avgRatio')+' '+num(100*avg('recommended_da_ratio'),1)+'%';
+  $('schedule').replaceChildren(...rows.map((r,i)=>{
+    const tr=document.createElement('tr');
+    const date=textNode('button',r.target_date);
+    tr.insertCell().append(date);
+    tr.onclick=()=>{pickDay(i);document.querySelector('.decision').scrollIntoView({block:'start'});$('day-ticks').children[i].focus({preventScroll:true});};
+    [num(r.pred_da_p50,2),num(r.pred_rt_p50,2),num(r.recommended_da_ratio*100,0)+'%',num(r.recommended_expected_cost,2),num(r.recommended_cvar_95,2)].forEach(v=>tr.insertCell().textContent=v);
+    return tr;
+  }));
+  drawChart(rows);pickDay(state.day);
+}
+
+function syncStatus() {
+  const locked=state.busy||!!state.error||!state.decision;
+  $('run').disabled=state.busy || !state.dates.length;
+  $('status').textContent=state.busy?t('loading'):state.dirty?t('dirty'):'';
+  $('status').classList.toggle('pending',state.dirty);
+  $('plan-results').hidden=locked||state.dirty;
+  $('plan-inputs').setAttribute('aria-busy',String(state.busy));
+  if(state.dirty||locked)$('update-meta').textContent=t('live');
+  $('evidence').setAttribute('aria-busy',String(state.busy));
+  $('evidence').classList.toggle('request-failed',!!state.error);
+  if(locked)$('evidence-date').textContent=state.error?'':t('loading');
+  $('origin').disabled=$('market-date').disabled=!state.dates.length;
+  $('failure').hidden=!state.error;
+  $('error-text').textContent=state.error||'';
+  if(state.error){
+    if(state.page==='home')$('to-cases').before($('failure'));
+    else document.querySelector('.page.active .intro').after($('failure'));
+  }
+  $('start-tour').disabled=!state.dates.length;
+  $('tour').hidden=state.step<0;
+  document.body.classList.toggle('in-tour',state.step>=0);
+  if(state.step>=0){
+    const step=steps[state.step];
+    $('tour-progress').textContent=(state.step+1)+' / '+steps.length;
+    $('tour-hint').textContent=translated(step[2]);
+    $('tour-prev').textContent=localText('Back','上一步');
+    $('tour-prev').disabled=state.step===0;
+    $('tour-next').textContent=translated(step[3]);
+    $('tour-next').disabled=locked||state.dirty;
   }
 }
-async function init(){const query=new URLSearchParams(location.search);planExplorerTopic(query.get('topic'));document.querySelectorAll('.nav').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page)));$('language').addEventListener('click',()=>setLanguage(state.lang==='en'?'zh':'en'));$('run').addEventListener('click',run);$('market-date').onchange=e=>{$('origin').value=e.target.value;run()};
-document.querySelectorAll('.case').forEach(el=>el.addEventListener('click',()=>{if(state.dates.includes(el.dataset.date)){$('origin').value=el.dataset.date;planExplorerTopic({'2026-09-15':'sources','2026-04-14':'risk','2026-03-06':'procurement'}[el.dataset.date]);run();showPage('evidence')}}));$('origin').addEventListener('change',run);try{const data=await getJSON('/api/dates');state.dates=data.dates;$('origin').innerHTML=data.dates.slice().reverse().map(x=>`<option value="${x}">${x}</option>`).join('');$('market-date').innerHTML=$('origin').innerHTML;$('origin').value=state.dates.includes(query.get('origin'))?query.get('origin'):data.default;if(query.get('lang')==='zh')setLanguage('zh');await run();if(['desk','evidence','mcp'].includes(query.get('page')))showPage(query.get('page'))}catch(err){$('status').textContent=err.message}}
+
+function restorePrevious(){
+  const prev=state.previous;
+  if(!prev)return;
+  $('demand').value=prev.demand_mwh_per_day;
+  $('risk').value=prev.risk_preference;
+  $('penalty').value=prev.penalty_rate_cny_per_mwh;
+  run(false);
+}
+async function run(compare=false){
+  if(!$('plan-inputs').reportValidity())return;
+  const id=++state.requestId, origin=$('origin').value;
+  const params=new URLSearchParams({origin,demand:$('demand').value,risk:$('risk').value,penalty:$('penalty').value});
+  stopRanking();invalidateExplorer();
+  state.error=null;state.busy=true;state.dirty=false;
+  $('market-date').value=origin; syncStatus();
+  try{
+    const [decision,context,factors]=await Promise.all([
+      getJSON('/api/decision?'+params),getJSON('/api/context?origin='+origin),getJSON('/api/factors?origin='+origin)
+    ]);
+    if(id!==state.requestId)return;
+    const prev=state.decision;
+    const sameDay=prev?.origin_date===origin;
+    const different=sameDay && ['risk_preference','demand_mwh_per_day','penalty_rate_cny_per_mwh']
+      .some(k=>decision[k]!==prev[k]);
+    state.previous=compare&&different ? prev : null;
+    Object.assign(state,{decision,context,factors,busy:false,day:compare&&sameDay?state.day:0});
+    syncStatus();renderDecision();renderContext();
+    if(state.page==='mcp') renderInterface();
+    writeRoute();
+  }catch(error){
+    if(id!==state.requestId)return;
+    state.error=error.message;state.busy=false;syncStatus();
+    if(state.page==='mcp')renderInterface();
+  }
+}
+function selectOrigin(date) {
+  $('origin').value=date;
+  $('market-date').value=date;
+  state.plannedSymbol=null;
+  state.step=-1;
+  if(state.page==='review'){
+    state.page='evidence';
+    explorer.active='ranking';
+    planExplorerTopic('ranking');
+    updateNav();
+  }
+  if(!$('plan-inputs').checkValidity())navigate('desk');
+  run();
+}
+function preset(date) {
+  $('origin').value=date;
+  $('demand').value=100;$('risk').value='balanced';$('penalty').value=50;
+}
+function guide(index) {
+  if(index>=steps.length){navigate('desk');return}
+  const [page,topic]=steps[index];
+  state.step=index;
+  if(topic==='sources'){screeningView.symbol='SC';state.plannedSymbol='SC'}
+  navigate(page,topic,{push:index===0,inTour:true});
+}
+function startDemo(){
+  if(!state.dates.includes(examples[0].date))return;
+  preset(examples[0].date);
+  run();guide(0);
+}
+function openCase(i){
+  const item=examples[i];
+  if(!state.dates.includes(item.date))return;
+  preset(item.date);run();
+  navigate('evidence',item.topic);
+}
+function buildCases(){
+  $('examples').replaceChildren(...examples.map((item,i)=>{
+    const b=questionButton('',i===state.example,()=>{state.example=i;buildCases();$('examples').children[i].focus({preventScroll:true})});
+    b.append(textNode('small',item.date),textNode('strong',translated(item.title)),textNode('span',translated(item.intro)));
+    return b;
+  }));
+  const item=examples[state.example],panel=$('case-preview');
+  const view=textNode('div','','snapshot');
+  view.append(textNode('div',item.date+'　/　'+t('simulation'),'meta'));
+  const header=textNode('h3',translated(item.title));view.append(header);
+  const facts=document.createElement('div');facts.className='case-facts';
+  view.append(facts);
+  const link=textNode('button',localText('Open case','打开案例')+'　↗','primary compact');
+  link.onclick=()=>openCase(state.example);
+  link.disabled=!state.dates.includes(item.date);
+  if(link.disabled) link.textContent=t('pending');
+  view.append(link);panel.replaceChildren(view);showMotion(view);
+  if(!state.dates.length)return;
+  const current=state.example;
+  const addBar=(name,v,pct)=>{
+    const row=textNode('div','','fact');const line=textNode('div','','meter');
+    line.style.setProperty('--value',Math.max(0,Math.min(100,pct))+'%');
+    row.append(textNode('span',name),textNode('b',v),line);facts.append(row);
+  };
+  getJSON('/api/context?origin='+item.date).then(c=>{
+    if(!view.isConnected)return;
+    if(current===0){
+      header.textContent=localText('Priority markets','优先核查的商品');
+      const kept=c.candidates.filter(x=>x.selected);
+      const max=Math.max(...kept.map(k=>k.score),.01);
+      kept.forEach(k=>addBar(localText(k.commodity_id,k.name),fmtValue(k.score,3),100*k.score/max));
+      facts.append(textNode('div',localText('Expected drop in next-day error · CNY/MWh','预计减少的次日预测误差 · 元/MWh'),'hint'));
+    }else if(current===1){
+      const risk=c.risk;
+      header.textContent=localText('High prices on similar days','相似日中的高价频率');
+      addBar(localText('High real-time price','实时高价频率'),fmtPercent(risk.rt_prob_selected),100*risk.rt_prob_selected);
+      addBar(localText('Alert threshold','提醒门槛'),fmtPercent(risk.rt_alert_probability),100*risk.rt_alert_probability);
+      facts.append(textNode('div',localText('60 similar days · CNY/MWh ≥ ','60 个历史相似日 · 实时均价 ≥ ')+fmtValue(risk.rt_threshold),'hint'));
+    }else{
+      header.textContent=localText('Next-day estimates','次日电价预测');
+      const {A,D}=c.team_da_replay;
+      addBar(localText('Original','原预测'),fmtValue(A),100);
+      addBar(localText('Screened','筛选后'),fmtValue(D),100*D/A);
+      facts.append(textNode('div',localText('Independent next-day comparison · CNY/MWh','独立次日对照 · 元/MWh'),'hint'));
+      link.textContent=localText('Reveal the simulated bill','查看交割后账单')+'　↗';
+    }
+  }).catch(()=>{if(view.isConnected)facts.textContent=localText('Case preview unavailable','案例预览暂不可用')});
+}
+function showCases(){
+  navigate('home');
+  $('casebook').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+}
+function restoreRoute(){
+  const q=new URLSearchParams(location.search);
+  state.lang=q.has('lang')?(q.get('lang')==='zh'?'zh':'en'):navigator.language.startsWith('zh')?'zh':'en';
+  updateCopy();
+  const page=q.get('page')||(q.has('topic')?'evidence':q.has('origin')?'desk':'home');
+  state.plannedSymbol=q.get('symbol');
+  preset(state.dates.includes(q.get('origin'))?q.get('origin'):state.defaultDate);
+  if(['balanced','conservative','aggressive'].includes(q.get('risk')))$('risk').value=q.get('risk');
+  for(const key of ['demand','penalty']){
+    if(q.has(key)){
+      $(key).value=q.get(key);
+      if(!$(key).checkValidity())$(key).value=key==='demand'?100:50;
+    }
+  }
+  const step=Number(q.get('step'));
+  const touring=q.has('step')&&steps[step]&&steps[step][0]===page&&$('origin').value===examples[0].date;
+  if(touring)state.step=step;
+  run();navigate(page,touring?steps[step][1]:q.get('topic'),{push:false,inTour:touring});
+}
+async function loadDates(){
+  state.busy=true;state.error=null;syncStatus();
+  try{
+    const data=await getJSON('/api/dates');
+    state.dates=data.dates;state.defaultDate=data.default;
+    for(const key of ['origin','market-date'])$(key).replaceChildren(...[...state.dates].reverse().map(d=>new Option(d,d)));
+    restoreRoute();
+  }catch(error){
+    state.busy=false;state.error=error.message;syncStatus();
+  }
+}
+function renderInterface(){
+  const box=$('routes'),d=state.decision;
+  const active=d && !state.busy && !state.dirty && !state.error;
+  const actions=['/api/dates','/api/context?origin='+$('origin').value,'/api/forecast-study'];
+  if(active){
+    const path='/api/decision?'+new URLSearchParams({origin:d.origin_date,demand:d.demand_mwh_per_day,risk:d.risk_preference,penalty:d.penalty_rate_cny_per_mwh});
+    const panel=document.createElement('details');
+    panel.open=true;
+    panel.append(textNode('summary',localText('Inspect current plan','查看当前方案的数据')));
+    panel.append(textNode('div','GET '+path,'endpoint'));
+    const r=d.daily_schedule[0];
+    const sample={origin_date:d.origin_date,demand_mwh_per_day:d.demand_mwh_per_day,target_date:r.target_date,
+      recommended_da_ratio:r.recommended_da_ratio,recommended_expected_cost:r.recommended_expected_cost};
+    panel.append(textNode('div',localText('First delivery day · selected fields','首个交割日 · 部分返回字段'),'meta'));
+    panel.append(textNode('pre',JSON.stringify(sample,null,2)));
+    box.replaceChildren(panel);
+  }else box.replaceChildren(textNode('p',state.error?'':state.dirty?t('dirty'):t('loading'),'hint'));
+  box.append(...actions.map(path=>textNode('div','GET '+path,'endpoint')));
+}
+function init(){
+  const q=new URLSearchParams(location.search);
+  state.lang=q.has('lang')?(q.get('lang')==='zh'?'zh':'en'):navigator.language.startsWith('zh')?'zh':'en';
+  updateCopy();
+  state.page=['home','desk','evidence','review','mcp'].includes(q.get('page'))?q.get('page'):(q.has('origin')?'desk':'home');
+  updateNav();
+  document.querySelectorAll('button[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+  document.querySelector('.bill .primary').onclick=()=>state.step===0?guide(1):navigate('evidence');
+  $('language').onclick=()=>{
+    state.lang=state.lang==='zh'?'en':'zh';updateCopy();updateNav();syncStatus();
+    if(state.decision&&!state.busy&&!state.error){
+      if(!state.dirty)renderDecision();
+      if(state.page==='evidence'||state.page==='review')renderContext();
+    }
+    if(state.page==='home')buildCases();
+    if(state.page==='mcp')renderInterface();
+    writeRoute();
+  };
+  $('restore-previous').onclick=restorePrevious;
+  $('plan-inputs').onsubmit=e=>{e.preventDefault();run(true)};
+  $('plan-inputs').oninput=e=>{
+    if(e.target.id==='origin')return;
+    state.dirty=true;state.busy=false;state.error=null;++state.requestId;
+    syncStatus();
+  };
+  for(const k of ['origin','market-date'])$(k).onchange=e=>selectOrigin(e.target.value);
+  $('schedule-link').onclick=()=>{$('week').scrollIntoView({block:'start'});$('week').querySelector('h2').focus({preventScroll:true})};
+  $('start-tour').onclick=startDemo;
+  $('tour-prev').onclick=()=>guide(state.step-1);
+  $('tour-next').onclick=()=>guide(state.step+1);
+  $('tour-close').onclick=()=>{state.step=-1;syncStatus();writeRoute()};
+  $('retry').onclick=()=>state.dates.length?run():loadDates();
+  $('to-cases').onclick=$('choose-case').onclick=showCases;
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.step>=0)$('tour-close').click()});
+  window.addEventListener('popstate',()=>{if(state.dates.length)restoreRoute()});
+  loadDates();
+}
 init();

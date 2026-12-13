@@ -111,3 +111,21 @@ The volatility panel reads Jun Zhang’s frozen paired forecasts for 74 delivery
 HTTP routes are `/api/news/catalog`, `/api/news/factors?date=2025-08-08` and `/api/news/replay?date=2026-09-17&model=har_weather&reveal=false`. MCP tools `get_news_factors` and `get_volatility_replay` read the same records. The historical oil-source availability follows the handoff replay convention and its surviving copy has a later archive timestamp, shown in the source details.
 
 Portable demonstration records are in `trading_demo/news_data/`, exported from Jun’s SRF volatility handoff. They contain dated scores, evidence indexes and paired research forecasts.
+
+### Local product walkthrough
+
+Open `/?lang=zh` or `/?lang=en` for the overview. The guided demo loads the
+September 15 case and leads through the buying plan, market shortlist, oil
+source, forecast comparison and two delivery checks. The overview also offers
+April 14 and March 6 cases. The animated grid is illustrative. Use its pause
+control or the device's reduced-motion setting.
+
+Use `/?lang=zh&page=desk&origin=2026-09-15` to skip the overview. Selecting
+a day on the chart updates that delivery day's bill. Recalculate after editing
+inputs. Restore inputs compares only scenarios with the same decision date.
+The separate archived procurement comparison always uses 100 MWh and a
+50 CNY/MWh deviation fee, even when the interactive desk has other inputs.
+
+With a local server running and Playwright available to Node, run
+`ROADSHOW_URL=http://127.0.0.1:8767 node tests/desk-flow.cjs`.
+Use `CHROME_BIN` to point to an existing Chromium executable if necessary.

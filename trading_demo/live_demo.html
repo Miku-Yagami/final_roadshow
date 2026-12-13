@@ -1,27 +1,133 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guangdong Electricity Purchasing Desk</title>
-<style>
-:root{--paper:#f7f7f2;--white:#fff;--ink:#173d32;--muted:#53635c;--line:#d9e0d9;--gold:#a37b2b;--pale:#edf3ec;--red:#ad5140}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:#19251f;font:17px Arial,"Microsoft YaHei",sans-serif}button,select,input{font:inherit}button{cursor:pointer}header{background:var(--ink);color:#fff;padding:19px max(32px,calc((100vw - 1450px)/2));display:flex;justify-content:space-between;align-items:center;gap:20px}header strong{font-size:23px;letter-spacing:.2px}header .sub{font-size:14px;color:#d4e3d6;margin-top:5px}nav{display:flex;gap:8px;align-items:center}.nav{background:transparent;color:#e9f1e8;border:1px solid #729084;padding:10px 17px}.nav.active{background:#fff;color:var(--ink);border-color:#fff}#language{border:0;background:var(--gold);color:#fff;padding:11px 15px}main{max-width:1450px;margin:auto;padding:28px 32px 70px}.page{display:none}.page.active{display:block}.eyebrow{font-size:15px;color:var(--gold);font-weight:bold;text-transform:uppercase;letter-spacing:1px}.intro{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:22px}h1{font-size:38px;line-height:1.14;color:var(--ink);margin:8px 0 5px}h2{font-size:25px;color:var(--ink);margin:0 0 16px}h3{font-size:20px;color:var(--ink);margin:0 0 10px}p{line-height:1.48}.meta{color:var(--muted);font-size:15px}.box{background:var(--white);border:1px solid var(--line);padding:22px;margin-bottom:18px}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:18px}.controls label{display:grid;gap:7px;font-size:15px;color:var(--muted);font-weight:bold}.controls input,.controls select{height:43px;border:1px solid #b8c8bd;background:#fff;padding:0 11px;color:#152d22}.controls input{width:105px}.primary{background:var(--ink);color:#fff;border:0;padding:12px 20px;min-height:45px}.secondary{background:#fff;color:var(--ink);border:1px solid var(--ink);padding:10px 16px}.cases{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.case{background:var(--pale);border:1px solid #cadbcb;color:var(--ink);font-size:14px;padding:8px 10px}.case:hover,.secondary:hover{background:#dbe8dc}.status{min-height:24px;color:var(--muted);font-size:15px;margin:10px 0}.grid{display:grid;grid-template-columns:1.36fr 1fr;gap:18px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.metric{background:var(--pale);padding:17px;border-left:4px solid var(--gold)}.metric small{display:block;color:var(--muted);font-size:14px;line-height:1.25;min-height:35px}.metric b{font-size:28px;color:var(--ink);white-space:nowrap}.metric em{font-size:14px;font-style:normal;color:var(--muted)}.chart{height:280px;width:100%}.legend{display:flex;gap:17px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}.swatch{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}.ratio{font-size:36px;font-weight:bold;color:var(--ink)}.bar{height:17px;background:#e3e8e0;margin:12px 0;display:flex}.bar span{background:var(--gold)}.bar i{background:#b7c9bc;flex:1}.plan-numbers{display:flex;justify-content:space-between;gap:10px;font-size:15px}.hint{color:var(--muted);font-size:15px;line-height:1.4}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.evidence-card{border:1px solid var(--line);padding:16px;background:#fff}.evidence-card strong{font-size:21px;color:var(--ink)}.badge{display:inline-block;background:#e9efe9;color:var(--ink);padding:4px 7px;font-size:13px;margin-left:5px}.source{padding:12px 0;border-top:1px solid var(--line);font-size:15px}.source a{color:#245c91;overflow-wrap:anywhere}.source small{display:block;color:var(--muted);margin-top:4px}.mcp-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.endpoint{font-family:Consolas,monospace;font-size:16px;color:var(--ink);background:var(--pale);padding:11px;margin:8px 0;overflow-wrap:anywhere}#after-panel{display:none}.warning{border-left:4px solid var(--gold);padding:11px 16px;background:#f5f0e4;color:#473821;font-size:15px}.loading{opacity:.55}.footer{margin-top:25px;color:var(--muted);font-size:14px}@media(max-width:1050px){.grid,.mcp-grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}@media(max-width:700px){header{display:block;padding:16px}nav{margin-top:15px;flex-wrap:wrap}main{padding:18px 14px}.intro{display:block}h1{font-size:30px}.metrics,.cards{grid-template-columns:1fr}.controls{gap:12px}.box{padding:16px}}
-</style><link rel="stylesheet" href="./screening.css"></head><body>
-<header><div><strong data-i18n="brand">Guangdong Electricity Purchasing Desk</strong><div class="sub">T20250241 · UCMP 6050 · Decision support</div></div><nav><button class="nav active" data-page="desk" data-i18n="navDesk">Purchase decision</button><button class="nav" data-page="evidence" data-i18n="navEvidence">Market evidence</button><button class="nav" data-page="mcp" data-i18n="navMcp">MCP interface</button><button id="language">中文</button></nav></header>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>AI &amp; Data-Driven Financial Derivatives Pricing, Visualization and Risk Management Platform</title>
+<link rel="stylesheet" href="./screening.css">
+<link rel="stylesheet" href="./desk.css">
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner">
+    <button class="brand" data-page="home">
+      <svg viewBox="0 0 42 40" width="38" height="38" fill="none" aria-hidden="true">
+        <path d="M1 33 17 4h7L8 33zM14 33 30 4h7L21 33z" fill="#b38a49"/>
+        <path d="M26 33 34 18l7 15z" fill="currentColor"/>
+      </svg><span data-i18n="brand">Guangdong Power Desk</span>
+    </button>
+    <nav id="nav">
+      <button class="nav" data-page="home" data-i18n="home">Overview</button>
+      <button class="nav" data-page="desk" data-i18n="navDesk">Purchase plan</button>
+      <button class="nav" data-page="evidence" data-i18n="navEvidence">Market evidence</button>
+      <button class="nav" data-page="review" data-i18n="review">Review</button>
+    </nav>
+    <div class="utilities">
+      <button id="language">中文</button>
+      <button class="nav api" data-page="mcp" data-i18n="navMcp">MCP</button>
+      <button class="primary" id="quick" data-page="desk"><span data-i18n="enter">Open desk</span> <span aria-hidden="true">↗</span></button>
+    </div>
+  </div>
+</header>
 <main>
-<section id="desk" class="page active"><div class="intro"><div><span class="eyebrow" data-i18n="live">LIVE DECISION DESK</span><h1 data-i18n="deskTitle">Plan a week of electricity purchases</h1><div class="meta" id="update-meta">Loading…</div></div></div>
-<div class="box"><div class="controls"><label><span data-i18n="date">Decision date</span><select id="origin"></select></label><label><span data-i18n="demand">Daily demand · MWh</span><input id="demand" type="number" min="1" max="10000" value="100"></label><label><span data-i18n="risk">Risk preference</span><select id="risk"><option value="balanced">Balanced</option><option value="conservative">Conservative</option><option value="aggressive">Cost focused</option></select></label><label><span data-i18n="penalty">Deviation charge · ¥/MWh</span><input id="penalty" type="number" min="0" max="500" value="50"></label><button id="run" class="primary" data-i18n="run">Calculate plan</button></div><div class="cases"><button class="case" data-date="2026-09-15" data-i18n="caseEvidence">Oil evidence · Sep 15</button><button class="case" data-date="2026-03-06" data-i18n="caseChange">Plan change · Mar 6</button><button class="case" data-date="2026-04-14" data-i18n="caseAlert">Risk alert · Apr 14</button></div><div class="status" id="status"></div></div>
-<div class="metrics"><div class="metric"><small data-i18n="meanForecast">Next-day day-ahead price</small><b id="next-price">—</b><em> ¥/MWh</em></div><div class="metric"><small data-i18n="avgRatio">Seven-day average advance purchase</small><b id="avg-ratio">—</b><em> %</em></div><div class="metric"><small data-i18n="avgCost">Seven-day daily average expected cost</small><b id="avg-cost">—</b><em> ¥</em></div></div>
-<div class="grid"><div class="box"><h2 data-i18n="sevenForecast">Seven-day price forecast</h2><div id="forecast-chart" class="chart"></div><div class="legend"><span><i class="swatch" style="background:#173d32"></i><span data-i18n="daPoint">Day-ahead forecast</span></span><span><i class="swatch" style="background:#d3b46b"></i><span data-i18n="band">80% interval</span></span><span><i class="swatch" style="background:#7b9a8b"></i><span data-i18n="rtPoint">Estimated real-time price</span></span></div></div><div class="box"><h2 data-i18n="plan">Tomorrow's purchasing plan</h2><div class="ratio" id="tomorrow-ratio">—</div><div class="bar" id="ratio-bar"><span style="width:0"></span><i></i></div><div class="plan-numbers"><span id="ahead-volume">—</span><span id="spot-volume">—</span></div><p class="hint" data-i18n="planMeaning">The advance share is bought day ahead. The remainder is exposed to real-time settlement.</p><div class="warning" data-i18n="boundary">The buyer reviews and executes the trade. The desk does not submit orders.</div></div></div>
-<div class="box"><h2 data-i18n="weeklyPlan">Seven-day purchase schedule</h2><div class="tablewrap"><table><thead><tr><th data-i18n="delivery">Delivery</th><th data-i18n="daPrice">Day-ahead ¥/MWh</th><th data-i18n="rtPrice">Real-time estimate ¥/MWh</th><th data-i18n="advance">Advance share</th><th data-i18n="expectedCost">Expected cost ¥</th><th data-i18n="downside">CVaR-95 ¥</th></tr></thead><tbody id="schedule"></tbody></table></div></div>
-</section>
-<section id="evidence" class="page">
-<div class="intro"><div><h1 data-i18n="evidenceTitle">Market evidence at the decision cutoff</h1><div id="evidence-date" class="meta">—</div></div>
-<div class="research-controls"><label><span data-i18n="date">Decision date</span><select id="market-date"></select></label></div></div>
-<div class="cases research-controls"><button class="case" data-date="2026-09-15" data-i18n="caseEvidence">Oil evidence · Sep 15</button><button class="case" data-date="2026-04-14" data-i18n="caseAlert">Risk alert · Apr 14</button><button class="case" data-date="2026-03-06" data-i18n="caseChange">Plan change · Mar 6</button></div>
-<div id="explorer">
-<div id="explore-stages" class="phase-strip" role="group"></div>
-<div class="explore-layout">
-<aside class="question-index"><h2 id="index-title"></h2><div id="question-list"></div></aside>
-<article class="answer-pane" aria-labelledby="answer-title"><div id="answer-meta"></div><h2 id="answer-title" tabindex="-1"></h2><div id="answer-body"></div><div id="follow-ups"></div></article>
-</div></div></section>
-<section id="mcp" class="page"><div class="intro"><div><span class="eyebrow">MCP</span><h1 data-i18n="mcpTitle">One result, two ways to read it</h1><div class="meta" data-i18n="mcpIntro">The dashboard serves people. The interface serves enterprise software.</div></div></div><div class="mcp-grid"><div class="box"><h2 data-i18n="readOnly">Read-only result interface</h2><div class="endpoint">GET /api/dates</div><div class="endpoint">GET /api/decision?origin=…&amp;demand=100&amp;risk=balanced&amp;penalty=50</div><div class="endpoint">GET /api/context?origin=…</div><div class="endpoint">GET /api/after?origin=…</div><p class="hint" data-i18n="mcpNote">The server reads published forecasts and available evidence, then runs the cost calculation for the selected date and inputs. It does not refresh market feeds when the page opens.</p></div><div class="box"><h2 data-i18n="permissions">Company-controlled execution</h2><p data-i18n="privacy">A company can read the forecast and purchasing plan through the interface while keeping its own trading system and private records separate.</p><p data-i18n="execution">People approve and place orders in the company's system. This project does not place trades.</p><div class="warning" data-i18n="mcpBoundary">The HTTP demo exposes the same read-only contract. MCP tooling can wrap these calls for approved clients.</div></div></div></section>
-<div class="footer">T20250241 · Lutao Yan · Ziwei Xu · Jun Zhang · Longhua Zou · Jiaang Du · Hanwen Sun</div></main><script src="./explorer.js"></script><script src="./screening.js"></script><script src="/live_demo.js"></script><script src="/news.js"></script></body></html>
+  <section id="home" class="page">
+    <div class="hero">
+      <canvas id="power-grid" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <h1 tabindex="-1">
+          <strong class="line" data-i18n="projectLead">AI &amp; Data-Driven</strong>
+          <span class="line"><span data-i18n="projectFocus">Financial Derivatives Pricing,</span><span data-i18n="projectScope"> Visualization and Risk Management Platform</span></span>
+        </h1>
+        <p data-i18n="projectDesk">A Guangdong Electricity Purchasing Decision Desk</p>
+        <div class="launch">
+          <button class="primary" id="start-tour"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2 14 8 4 13.8Z" fill="currentColor"/></svg><span data-i18n="tour">Guided demo</span></button>
+          <button class="secondary" data-page="desk" data-i18n="planOwn">Build my plan</button>
+        </div>
+        <div class="hero-facts"><span data-i18n="days"></span><span data-i18n="markets"></span><span data-i18n="simulation"></span></div>
+      </div>
+      <button id="to-cases"><span data-i18n="exploreCases">Explore cases</span><span class="down" aria-hidden="true"></span></button>
+      <button id="motion" title="Pause animation" aria-label="Pause animation" aria-pressed="false"></button>
+    </div>
+    <div class="cases-section wrap" id="casebook">
+      <p class="kicker" data-i18n="history"></p>
+      <h2 data-i18n="caseTitle"></h2>
+      <div class="casebook">
+        <div class="case-list" id="examples"></div>
+        <div class="case-preview" id="case-preview" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <section id="desk" class="page wrap workspace">
+    <div class="intro">
+      <div><h1 data-i18n="deskTitle" tabindex="-1"></h1><div class="meta" id="update-meta"></div></div>
+      <button class="secondary compact" id="choose-case" data-i18n="changeCase"></button>
+    </div>
+    <form id="plan-inputs" class="controls">
+      <label><span data-i18n="date"></span><select id="origin" required></select></label>
+      <label><span data-i18n="demand"></span><input id="demand" type="number" step="any" min="1" max="10000" required value="100"></label>
+      <label><span data-i18n="risk"></span><select id="risk"><option value="balanced">Balanced</option><option value="conservative">Conservative</option><option value="aggressive">Cost focused</option></select></label>
+      <label><span data-i18n="penalty"></span><input id="penalty" type="number" step="any" min="0" max="500" required value="50"></label>
+      <button id="run" class="primary" data-i18n="run" type="submit"></button>
+    </form>
+    <div id="status" class="status" role="status"></div>
+    <div id="plan-results" hidden>
+      <div class="changed" hidden>
+        <span id="change-copy" role="status"></span>
+        <button id="restore-previous" class="text-link" data-i18n="undo"></button>
+      </div>
+      <div class="decision">
+        <div class="plot">
+          <div class="plot-head"><h2 data-i18n="sevenForecast"></h2><button id="schedule-link" class="text-link" data-i18n="weeklyPlan"></button></div>
+          <div class="legend">
+            <span><i></i><span data-i18n="daPoint"></span></span>
+            <span><i class="dashed"></i><span data-i18n="rtPoint"></span></span>
+            <span><i class="area"></i><span data-i18n="band"></span></span>
+          </div>
+          <div id="forecast-chart"></div>
+          <div id="day-ticks"></div>
+          <div class="chart-summary" id="day-quote"></div>
+        </div>
+        <aside class="bill">
+          <div class="plot-head"><h2 id="delivery-day"></h2><span class="tag" data-i18n="estimate"></span></div>
+          <div class="stat-title" data-i18n="expectedCost"></div>
+          <div id="cost" class="amount" aria-live="polite"></div>
+          <div class="split-head"><span data-i18n="advance"></span><b id="tomorrow-ratio"></b></div>
+          <div class="bar" id="ratio-bar"><span></span></div>
+          <div class="plan-numbers"><span id="ahead-volume"></span><span id="spot-volume"></span></div>
+          <details class="risk-info"><summary><span data-i18n="tail"></span><strong id="tail"></strong></summary><p data-i18n="tailHelp"></p></details>
+          <button class="primary" data-page="evidence"><span data-i18n="seeEvidence"></span> <span aria-hidden="true">→</span></button>
+        </aside>
+      </div>
+      <section class="schedule-block" id="week">
+        <div class="plot-head"><h2 data-i18n="schedule" tabindex="-1"></h2><span class="meta" id="weekly-totals"></span></div>
+        <div class="tablewrap"><table><thead><tr><th data-i18n="delivery"></th><th data-i18n="daPrice"></th><th data-i18n="rtPrice"></th><th data-i18n="advance"></th><th data-i18n="expectedCost"></th><th data-i18n="downside"></th></tr></thead><tbody id="schedule"></tbody></table></div>
+        <p class="hint" data-i18n="boundary"></p>
+      </section>
+    </div>
+  </section>
+  <section id="evidence" class="page wrap workspace">
+    <div class="intro"><div><h1 id="evidence-title" tabindex="-1"></h1><div id="evidence-date" class="meta"></div></div>
+      <div class="research-controls"><label><span data-i18n="date"></span><select id="market-date"></select></label><button class="secondary compact" id="back-plan" data-page="desk" data-i18n="backPlan"></button></div>
+    </div>
+    <div id="explorer">
+      <div id="explore-stages" class="phase-strip" role="group"></div>
+      <div class="explore-layout">
+        <aside class="question-index"><h2 id="index-title"></h2><div id="question-list"></div></aside>
+        <article class="answer-pane" aria-labelledby="answer-title"><div id="answer-meta"></div><h2 id="answer-title" tabindex="-1"></h2><div id="answer-body"></div><div id="follow-ups"></div></article>
+      </div>
+    </div>
+  </section>
+  <section id="mcp" class="page wrap workspace">
+    <div class="intro"><div><h1 data-i18n="mcpTitle" tabindex="-1"></h1><div class="meta" data-i18n="mcpIntro"></div></div></div>
+    <div class="mcp-grid">
+      <div class="box"><h2 data-i18n="readOnly"></h2><div id="routes"></div><p class="hint" data-i18n="mcpNote"></p></div>
+      <div class="box"><h2 data-i18n="permissions"></h2><p data-i18n="privacy"></p><p data-i18n="execution"></p><button class="secondary" data-page="desk" data-i18n="backPlan"></button></div>
+    </div>
+  </section>
+  <div class="wrap" id="failure" role="alert" hidden><span id="error-text"></span> <button id="retry" class="secondary compact" data-i18n="retry"></button></div>
+</main>
+<footer class="wrap"><span>T20250241 · UCMP 6050</span><span>Lutao Yan · Ziwei Xu · Jun Zhang · Longhua Zou · Jiaang Du · Hanwen Sun</span></footer>
+<aside id="tour" hidden><div class="wrap"><div><span id="tour-progress"></span><strong id="tour-hint"></strong></div><div><button class="secondary compact" id="tour-prev"></button><button class="primary compact" id="tour-next"></button><button id="tour-close" data-i18n="exit"></button></div></div></aside>
+<script src="./explorer.js"></script><script src="./screening.js"></script><script src="/live_demo.js"></script><script src="/news.js"></script><script src="./power-grid.js"></script>
+</body></html>

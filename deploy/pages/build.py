@@ -48,6 +48,7 @@ def build(output):
     (output / "index.html").write_text(html, encoding="utf-8")
     for path in (ASSETS / "bridge.js", ASSETS / "worker.js", ROOT / "trading_demo/live_demo.js",
                  ROOT / "trading_demo/explorer.js", ROOT / "trading_demo/screening.js", ROOT / "trading_demo/screening.css",
+                 ROOT / "trading_demo/desk.css", ROOT / "trading_demo/power-grid.js",
                  ROOT / "trading_demo/news.js"):
         shutil.copy(path, output)
     (output / ".nojekyll").touch()
