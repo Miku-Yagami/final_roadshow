@@ -93,3 +93,13 @@ date. Do not load or use settlement results when rendering pre-decision topics.
 For example, a future qualitative module can register one dated evidence
 question under `before` and one evaluation question under `research`.
 It does not need another permanent block or changes to the navigation layout.
+
+## News factors and volatility review
+
+The shared desk includes a News factors tab with Chinese/English switching. Select a 2025 factor target date to inspect semantic scores and evidence. The oil case opens on 8 August 2025. Blank evidence remains missing and observed zero scores remain zero.
+
+The volatility panel reads Jun Zhang’s frozen paired forecasts for 74 delivery dates, 21 stations and six model settings. Select a date, station and model, then reveal the observed outcome. Changing the selection clears revealed results. This target is next-day intraday realized volatility in CNY/MWh.
+
+HTTP routes are `/api/news/catalog`, `/api/news/factors?date=2025-08-08` and `/api/news/replay?date=2026-09-17&model=har_weather&reveal=false`. MCP tools `get_news_factors` and `get_volatility_replay` read the same records. The historical oil-source availability follows the handoff replay convention and its surviving copy has a later archive timestamp, shown in the source details.
+
+Portable demonstration records are in `trading_demo/news_data/`, exported from Jun’s SRF volatility handoff. They contain dated scores, evidence indexes and paired research forecasts.

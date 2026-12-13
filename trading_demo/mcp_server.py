@@ -10,6 +10,7 @@ import sys
 from functools import lru_cache
 
 import pandas as pd
+import news_service
 
 from online_demo import PROJECT, calculate_run, load_forecasts, load_longhua_market_data
 from spread_forecast import predict_spread
@@ -138,6 +139,14 @@ def evaluate_procurement_scenario(arguments):
 
 
 TOOLS = [
+    {"name": "get_news_factors", "description": "Read dated semantic factors and their source evidence.",
+     "inputSchema": {"type": "object", "properties": {"target_date": {"type": "string", "default": "2025-08-08"}}, "additionalProperties": False}},
+    {"name": "get_volatility_replay", "description": "Read paired frozen volatility forecasts, optionally revealing the observed outcome.",
+     "inputSchema": {"type": "object", "properties": {
+         "target_date": {"type": "string", "default": "2026-09-17"},
+         "station": {"type": "string", "default": "东莞则徐站"},
+         "model": {"type": "string", "default": "har_weather"},
+         "reveal": {"type": "boolean", "default": False}}, "additionalProperties": False}},
     {"name": "get_price_forecast", "description": "Read day-ahead and real-time price forecasts up to the data update.",
      "inputSchema": {"type": "object", "properties": {
          "origin_date": {"type": "string", "description": "Optional available decision date."},
@@ -183,7 +192,13 @@ def handle(message):
         args = params.get("arguments") or {}
         if not isinstance(args, dict):
             raise ValueError("arguments must be an object")
-        if name == "get_price_forecast":
+        if name == 'get_news_factors':
+            payload = news_service.factors(args.get('target_date', '2025-08-08'))
+        elif name == 'get_volatility_replay':
+            payload = news_service.replay(args.get('target_date', '2026-09-17'),
+                                          args.get('station', '东莞则徐站'),
+                                          args.get('model', 'har_weather'), args.get('reveal', False))
+        elif name == "get_price_forecast":
             payload = get_price_forecast(args)
         elif name == "get_purchase_plan":
             payload = get_purchase_plan(args)

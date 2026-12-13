@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
+import news_service
 
 
 HERE = Path(__file__).resolve().parent
@@ -342,6 +343,24 @@ def create_dispatch():
 
     def dispatch(path):
         parsed = urlparse(path)
+        if parsed.path == '/news.js':
+            return (HERE / 'news.js').read_bytes(), 'text/javascript; charset=utf-8', 200
+        if parsed.path.startswith('/api/news/'):
+            query = parse_qs(parsed.query)
+            try:
+                if parsed.path == '/api/news/catalog':
+                    return json_response(news_service.catalog())
+                if parsed.path == '/api/news/factors':
+                    return json_response(news_service.factors(query.get('date', ['2025-08-08'])[0]))
+                if parsed.path == '/api/news/replay':
+                    return json_response(news_service.replay(
+                        query.get('date', ['2026-09-17'])[0],
+                        query.get('station', ['东莞则徐站'])[0],
+                        query.get('model', ['har_weather'])[0],
+                        query.get('reveal', ['false'])[0] == 'true'))
+                return json_response({'error': 'Unknown news route'}, 404)
+            except ValueError as exc:
+                return json_response({'error': str(exc)}, 400)
         if parsed.path in screening_assets:
             return screening_assets[parsed.path]
         if parsed.path in ("/", "/index.html"):
