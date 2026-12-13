@@ -1,4 +1,14 @@
 // Market-evidence view. All dated observations come from the frozen research outputs.
+const commodityNames = {
+  AL:'Aluminum',BU:'Asphalt',CU:'Copper',EG:'Ethylene glycol',FG:'Glass',FU:'Fuel oil',
+  HC:'Hot-rolled coil',I:'Iron ore',J:'Coke',JM:'Coking coal',LU:'Low-sulfur fuel oil',
+  MA:'Methanol',NI:'Nickel',PG:'LPG',PP:'Polypropylene',RB:'Rebar',RU:'Rubber',SA:'Soda ash',
+  SC:'Crude oil',SF:'Ferrosilicon',SM:'Silicomanganese',TA:'PTA',UR:'Urea',V:'PVC',ZN:'Zinc'
+};
+function commodityLabel(code, name){
+  const label=localText(commodityNames[code]||name,name);
+  return code===label?code:code+' · '+label;
+}
 const screeningView = {day: null, symbol: null, expanded: false, timer: null, revealed: 0};
 const localText = (en, zh) => state.lang === 'zh' ? zh : en;
 const fmtValue = (v, digits = 2) => v == null ? '—' : num(v, digits);
@@ -49,8 +59,14 @@ function renderRanking() {
   for (const row of rows.slice(body.rows.length,visible)) {
     const tr = body.insertRow();
     tr.className = [row.selected ? 'kept' : '',playing ? 'arrive' : ''].join(' ');
-    for (const value of [row.rank ?? '—', row.code+' · '+row.name,fmtValue(row.score,3),rankReason(row,rows)]) {
+    for (const value of [row.rank ?? '—', commodityLabel(row.code,row.name),fmtValue(row.score,3),rankReason(row,rows)]) {
       tr.insertCell().textContent = value;
+    }
+    if(row.selected){
+      const cell=tr.cells[1];
+      const jump=textNode('button',cell.textContent+' ↗','pick');
+      jump.onclick=()=>{screeningView.symbol=row.code;openQuestion('sources')};
+      cell.replaceChildren(jump);
     }
     tr.lastChild.className = 'result';
   }
@@ -107,12 +123,13 @@ function renderSource() {
   picks.replaceChildren();
   for (const r of kept) {
     const button=document.createElement('button');
-    button.textContent=r.commodity_id+' · '+r.name;
+    button.textContent=commodityLabel(r.commodity_id,r.name);
     button.setAttribute('aria-pressed',String(r===item));
-    button.onclick=()=>{screeningView.symbol=r.commodity_id;renderSource()};
+    button.onclick=()=>{screeningView.symbol=r.commodity_id;renderSource();writeRoute()};
     picks.append(button);
     if (focused && r===item) button.focus();
   }
+  screeningView.symbol=item?.commodity_id||null;
   $('sources').replaceChildren();
   if (!item) { $('quote-detail').textContent=t('noSignals'); return; }
   const q=item.quote||{};
@@ -152,7 +169,13 @@ function renderContext() {
     screeningView.expanded = false;
     screeningView.symbol = c.origin_date === '2026-09-15' ? 'SC' : null;
   }
+  if(state.plannedSymbol){
+    if(c.candidates.some(r=>r.selected && r.commodity_id===state.plannedSymbol))screeningView.symbol=state.plannedSymbol;
+    state.plannedSymbol=null;
+  }
   $('market-date').value = c.origin_date;
-  $('evidence-date').textContent = c.origin_date + ' → ' + c.target_date + ' · ' + t('cutoff') + ' ' + (c.cutoff_time || '—');
+  const cutoff=c.cutoff_time?.slice(11,16);
+  $('evidence-date').textContent=c.origin_date+(cutoff?' '+cutoff+' (UTC+8)':'')+
+    (c.target_date?'  →  '+c.target_date+localText(' delivery',' 交割'):'');
   renderExplorer(changed);
 }
